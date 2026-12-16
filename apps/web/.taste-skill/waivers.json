@@ -1,0 +1,12 @@
+[
+ {
+  "check": "no-visual",
+  "target": "section#evidence",
+  "reason": "Carried over from the approved design build: the section is the real on-chain record, a table of testnet calls each linking to stellar.expert. A drawn picture would be decoration over evidence; the table is the visual."
+ },
+ {
+  "check": "spill",
+  "target": "div.hero__art.span-6 > div.ly-piece.ly-piece--note",
+  "reason": "The charge-log note overlapping the desk window's corner is the approved layered hero composition, unchanged since the design build. The checker reports it only since hero__art went from role=img to role=group, which fixed an axe nested-interactive failure (the kit's pause button sits inside it)."
+ }
+]

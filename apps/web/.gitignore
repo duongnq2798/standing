@@ -7,3 +7,7 @@ playwright-report/
 
 .vercel
 .env*
+
+# taste-skill gate state (the waivers are kept as a record)
+.taste-skill/*
+!.taste-skill/waivers.json

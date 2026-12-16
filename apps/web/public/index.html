@@ -830,8 +830,8 @@
         <ul class="rules span-6">
           <li><h3>1 charge per billing period</h3><p>Early calls fail. Missed periods are skipped, never billed in bulk.</p><code>charge() too early<br><em>Error(Contract, #5) NotDue</em></code></li>
           <li><h3>The price is locked</h3><p>A new price needs a new plan, and each customer subscribes to it themselves.</p><code>no update call exists<br><em>publish a new plan</em></code></li>
-          <li><h3>The price cap is shown before signing</h3><p>Price times periods, at most 120 periods: the most a customer can pay. A charge after the last period fails.</p><code>charge() after the last period<br><em>Error(Contract, #13) SubscriptionComplete</em></code></li>
-          <li><h3>Customers cancel at any time</h3><p>Its share of the allowance is removed in the same transaction; later charges fail.</p><code>charge() after cancel<br><em>Error(Contract, #4) SubscriptionCancelled</em></code></li>
+          <li><h3>The price cap is shown before signing</h3><p>Price times periods, at most 120: the most a customer can ever pay.</p><code>charge() after the last period<br><em>Error(Contract, #13) SubscriptionComplete</em></code></li>
+          <li><h3>Customers cancel at any time</h3><p>Its allowance share is removed at once; later charges fail.</p><code>charge() after cancel<br><em>Error(Contract, #4) SubscriptionCancelled</em></code></li>
           <li><h3>Failed billing is recorded</h3><p>A low balance marks it past due. Retries wait a quarter period, at most a day, and take one period.</p><code>charge() inside the wait<br><em>Error(Contract, #6) RetryTooSoon</em></code></li>
         </ul>
         <div class="span-6 start-7">
