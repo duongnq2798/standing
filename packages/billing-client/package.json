@@ -1,0 +1,26 @@
+{
+  "version": "0.1.0",
+  "name": "@standing/billing-client",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "echo \"generated code: covered by @standing/core tests\""
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "~17.4.0",
+    "buffer": "6.0.3"
+  },
+  "devDependencies": {
+    "typescript": "~5.9"
+  },
+  "description": "Generated TypeScript client for the Standing billing contract (stellar contract bindings typescript)",
+  "license": "MIT",
+  "types": "./dist/index.d.ts"
+}
