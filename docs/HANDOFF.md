@@ -1,0 +1,80 @@
+# Handoff: where Standing stands (2026-12-16)
+
+Read this first in a new session. It holds what the repository alone does not: the owner's rules, the hosting setup, how keys are handled, and what is left. Project facts live in `README.md`, `docs/PROJECT_STATUS.md`, `docs/DECISIONS.md` (D-001 to D-014), `docs/ARCHITECTURE.md` and `docs/SECURITY.md`.
+
+## The goal
+
+Stellar Hacks: Full Orbit 2026 on DoraHacks, aiming for 1st place. Solo developer.
+- **Deadline: 2026-12-30 03:00 UTC+7** (29 Dec, 20:00 UTC). The DoraHacks countdown is the official clock.
+- Judges clone, build and run the repository, and check every on-chain reference. Claims they cannot confirm count as not done. Fake evidence disqualifies.
+- Scoring: working product 30, innovation 25, market fit 25, code quality 20. Requirements and rules: `docs/RESEARCH.md`.
+
+## Working with the owner
+
+- **Reply in Vietnamese.** Code, docs and commit messages are in English.
+- Ask only when a decision is blocking, or the action is irreversible, costly, sensitive or visible to others (publishing, sending, spending). Otherwise go ahead.
+- The owner's standing rules, verbatim:
+  - "Never request or expose private keys or secret phrases."
+  - "Never execute financial transactions without the appropriate user authorization."
+  - "Never: Store private keys in frontend code. Commit secret keys. Request seed phrases. Fake transaction confirmation. Claim an unaudited contract is audited. Hide transaction risks. Treat testnet evidence as mainnet evidence."
+  - "Never fabricate users, TVL, transaction volume, adoption, or revenue."
+  - "Do not fabricate development history or manipulate timestamps."
+- Use the installed skills and plugins that fit each task. For any UI work, use the `design-playbook` skill (private repo `duongnq2798/design-playbook`, local copy `E:/1Hackathon2026/design-playbook`; its lessons file has what this project taught).
+
+## Where things are
+
+| What | Where |
+|---|---|
+| Repository (public) | https://github.com/duongnq2798/standing, branch `main` |
+| Live app | https://standing-billing.vercel.app (Vercel project `standing-billing`, root directory `apps/web`; every push to `main` deploys) |
+| Contract (testnet) | `CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV`, first event around ledger 6275150 |
+| Merchant (demo) | `GDRO5KTVZ4A5CY3QC5A3N3D33G7L7EGE7DDK44EKAJQL2RB6IFOHM55B` (stellar identity `standing-merchant`) |
+| Customer (test) | `GDGCO27AWWEWUZUNXVNL5NJRKBADB7CCRQJXI7VURVRZ3ODQE45UXQXR` (identity `standing-alice`) |
+| Keeper / deployer | `GDMS25K4EGBDSDXMXKD7MNYQGV5K4KOBHWTOMVIW57GHL7RRHDLMM7QA` (identity `standing-deployer`) |
+| Submission text | `docs/SUBMISSION.md` (draft; the video link is a TODO) |
+| Video script | `docs/DEMO.md` |
+
+## Keys: how they are handled
+
+- Testnet keys live only in the local `stellar` keystore (`stellar keys ls`). They are loaded into an environment variable for one command and never printed or written to a file. Examples:
+  - `KEEPER_SECRET="$(stellar keys show standing-deployer)" pnpm demo`
+  - `STANDING_E2E_SECRET="$(stellar keys show standing-alice)" pnpm e2e`
+- Vercel production holds `KEEPER_SECRET` (the `standing-deployer` testnet key, fee-only) and `CRON_SECRET` as sensitive variables. The owner approved setting them on 2026-12-16. Public build variables: `VITE_KEEPER_URL=/`, `VITE_LIVE=poll`.
+- The Vercel cron calls `/api/cron` daily at 12:00 UTC (Hobby plan limit) and charges due subscriptions.
+
+## Commands
+
+```bash
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH"   # cargo and stellar CLI 30 in Git Bash
+pnpm install
+pnpm demo            # keeper :8787 + app :5173 (builds what is missing)
+pnpm test            # core 22, keeper 14, web 26
+cargo test -p standing-billing                           # contract: 17
+pnpm --filter @standing/web typecheck                    # includes the Vercel functions (api/)
+pnpm e2e             # 22 Playwright tests; start pnpm demo with KEEPER_SECRET first (the flow test waits for a keeper charge)
+E2E_BASE_URL=https://standing-billing.vercel.app pnpm --filter @standing/web exec playwright test -g "axe"   # axe on the live site
+vercel deploy --prod --yes                               # from the repo root, if a manual deploy is needed
+```
+
+## Gotchas on this machine (Windows)
+
+- `vercel build` fails locally (EPERM creating symlinks). Deploy with a remote build (`vercel deploy --prod` from the repo root, or a git push).
+- Stopping a background `pnpm demo` with a task stop leaves the keeper and vite running. Find them with `netstat -ano | grep -E ":(5173|8787) .*LISTEN"`, check the command line, then `taskkill //PID <pid> //T //F`. Ctrl+C in a real terminal stops both.
+- The taste-skill gate's `check.mjs` needs `CHROME_PATH=%LOCALAPPDATA%/Google/Chrome/Application/chrome.exe`. Last run: `GATE: ERROR` for that reason only. The rest of the gate had no FAIL, with 2 waivers in `apps/web/.taste-skill/waivers.json`. Build first (`pnpm --filter @standing/web build`), then run the gate on `dist/index.html --root dist`.
+- Playwright uses the system Chrome. The test wallet exists only in the dev build, so tests that sign cannot run against the live site.
+- The testnet RPC keeps events about 7 days. The local keeper's `START_LEDGER` (6275150) falls out of that window around 23 December; after that a fresh keeper database records a gap, while the hosted site still reads current state from storage (D-014).
+
+## What is left, in order
+
+1. **Test with real Freighter** (set to Testnet) on the live site: subscribe to plan 1, then "Send this charge" on the merchant dashboard when it is due, then cancel. So far signing was tested only with the Playwright test wallet. Fix anything that breaks before recording.
+2. **Record the demo video** following `docs/DEMO.md`; it can run entirely on the live site. Put the link in `docs/SUBMISSION.md`.
+3. **Decide the product name** with the owner. "Standing" is a working name. A rename touches the landing page, the app shell, the README, `docs/*` and the Vercel project name.
+4. **Submit on DoraHacks** from the owner's account, using `docs/SUBMISSION.md`. Only the owner does this.
+5. Optional: landing performance (Lighthouse mobile 91 to 95, LCP about 2.8 s from the hero entrance and nine kit stylesheets); run the gate with `CHROME_PATH` set to finish the layout checks.
+
+## Recent commits
+
+- `cfd42d7` fix(landing): fit the rules section again; record the taste-skill gate waivers
+- `97cc02e` feat: one-command demo, hosted accessibility fixes, submission draft
+- `f38a7e7` feat(web): host on Vercel, reading contract storage instead of an event index
+- `e96cd81` fix(billing): refuse charges past the allowed periods (D-013); README and docs
