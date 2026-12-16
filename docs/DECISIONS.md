@@ -106,4 +106,4 @@ First on-chain `subscribe` failed with `Error(Auth, InvalidAction)`. The contrac
 **Cost if wrong.**
 - Charge history older than 7 days does not show on the hosted site. Subscription counts and periods paid always come from storage, so they stay right. "Collected so far" is labelled as the last 7 days.
 - Each read is about 4 RPC calls, so the hosted site depends on the public testnet RPC.
-- A subscription whose storage entry expired would disappear from the hosted view; the contract extends entries on every write.
+- An entry whose storage lifetime ran out would disappear from the hosted view. The contract extends an entry to about 120 days each time it writes that entry, so active subscriptions stay alive. A plan entry is written only when it is created or archived, so a plan left untouched for 120 days needs its TTL extended (anyone can, with `stellar contract extend`). This also matters for charging, not only for the hosted view.

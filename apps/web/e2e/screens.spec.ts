@@ -5,6 +5,7 @@ import { useTestWallet } from "./wallet";
 const MERCHANT = "GDRO5KTVZ4A5CY3QC5A3N3D33G7L7EGE7DDK44EKAJQL2RB6IFOHM55B";
 const SUBSCRIBER = "GDGCO27AWWEWUZUNXVNL5NJRKBADB7CCRQJXI7VURVRZ3ODQE45UXQXR";
 const pages = [
+  ["landing", "/"],
   ["subscribe", "/app/subscribe/1"],
   ["merchant", `/app/merchant?account=${MERCHANT}`],
   ["portal", `/app/me?account=${SUBSCRIBER}`],

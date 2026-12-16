@@ -19,7 +19,11 @@ Pivoted on 2026-12-16 from per-invoice muxed addresses (see `DECISIONS.md` D-008
 | Landing page design (`design/final`, B + A + C) | ✅ taste-skill gate PASS |
 | Web app (`apps/web`: landing, subscribe, merchant dashboard, my subscriptions, limits) | ✅ 26 unit tests; 19 Playwright tests (axe at 390/768/1440, hold button in the first phone screen, full testnet flow); Lighthouse mobile 97–100 on app screens |
 | README | ✅ with the evidence table for the current deployment |
-| Video, submission | ⏳ |
+| Public repository | ✅ https://github.com/duongnq2798/standing (Vercel deploys every push to `main`) |
+| One-command demo (`pnpm demo`) | ✅ checked from a fresh clone: install, build, keeper and app start, 20 events indexed |
+| Playwright | ✅ 22 tests: axe on 6 pages at 390/768/1440 (also run against the hosted site), hold-button safety, real testnet flow |
+| Submission text | ✅ draft in `docs/SUBMISSION.md` |
+| Video, submitting on DoraHacks | ⏳ |
 
 ## Testnet evidence, current deployment (contract `CAYUZGTE…3WIV`)
 The full table, with every transaction, is in `README.md` (section "On-chain evidence").

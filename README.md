@@ -96,10 +96,10 @@ You need Node 22.12 or newer (the keeper uses `node:sqlite`) and pnpm 10. To sig
 
 ```bash
 pnpm install
-pnpm build          # contract client, core, keeper and web
-pnpm keeper         # indexer on http://localhost:8787 (read-only: it charges nothing)
-pnpm web            # in a second terminal: http://localhost:5173
+pnpm demo           # builds what is missing, then starts the keeper (:8787, read-only) and the app (:5173)
 ```
+
+`pnpm keeper` and `pnpm web` start the two halves separately.
 
 Then open:
 - <http://localhost:5173/app/subscribe/1> to subscribe to the 1 XLM / minute demo plan;
@@ -137,7 +137,7 @@ No secret is needed to build, run or read anything. The keeper deletes `KEEPER_S
 ```bash
 cargo test -p standing-billing # contract: 17 tests, including an invariant test and the shared-allowance tests
 pnpm test                      # core 22, keeper 14, web 26
-pnpm e2e                       # Playwright, needs the web dev server and the keeper
+pnpm e2e                       # Playwright: start `pnpm demo` first; the flow test signs with a testnet key in STANDING_E2E_SECRET
 ```
 
 The Playwright suite runs axe at 390, 768 and 1440 px on every screen, with no violations and no sideways scroll. It checks that the hold-to-sign button sits in the first phone screen, and that a click or a quick key tap never signs. `e2e/flow.spec.ts` runs the whole loop on testnet: subscribe in the app, let the keeper charge the next period, then cancel in the app. It signs with a testnet key from `STANDING_E2E_SECRET` inside the test process. The key never reaches the page.

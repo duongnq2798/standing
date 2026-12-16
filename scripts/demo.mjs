@@ -12,17 +12,18 @@ const shell = process.platform === "win32";
 
 if (!built) {
   console.log("[demo] first run: building the contract client, core and keeper");
-  const r = spawnSync("pnpm", ["--filter", "@standing/billing-client", "--filter", "@standing/core", "--filter", "@standing/keeper", "build"], {
+  const r = spawnSync("pnpm --filter @standing/billing-client --filter @standing/core --filter @standing/keeper build", {
     cwd: root,
     stdio: "inherit",
-    shell,
+    shell: true,
   });
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 
 const children = [];
-const run = (name, args) => {
-  const child = spawn("pnpm", args, { cwd: root, shell, stdio: ["ignore", "pipe", "pipe"] });
+// one command string (no argument list), so Node does not warn about unescaped shell arguments
+const run = (name, command) => {
+  const child = spawn(command, { cwd: root, shell: true, stdio: ["ignore", "pipe", "pipe"] });
   const out = (chunk) => {
     for (const line of chunk.toString().split(/\r?\n/)) if (line.trim()) console.log(`[${name}] ${line}`);
   };
@@ -50,6 +51,6 @@ function stop(code) {
 process.on("SIGINT", () => stop(0));
 process.on("SIGTERM", () => stop(0));
 
-run("keeper", ["--filter", "@standing/keeper", "start"]);
-run("web", ["--filter", "@standing/web", "dev"]);
+run("keeper", "pnpm --filter @standing/keeper start");
+run("web", "pnpm --filter @standing/web dev");
 console.log("[demo] open http://localhost:5173 (landing) and http://localhost:5173/app/merchant (dashboard)");
