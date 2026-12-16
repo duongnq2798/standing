@@ -28,3 +28,8 @@ design/**/assets/
 design/**/.taste-skill/
 design/**/shots/layout/
 design/**/shots/*.png
+
+# keeper state
+*.db
+*.db-shm
+*.db-wal

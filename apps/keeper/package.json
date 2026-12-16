@@ -1,0 +1,24 @@
+{
+  "name": "@standing/keeper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Indexer and keeper for Standing: syncs contract events, charges due subscriptions, serves REST, SSE and signed webhooks",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "start": "node --disable-warning=ExperimentalWarning dist/main.js"
+  },
+  "dependencies": {
+    "@standing/billing-client": "workspace:*",
+    "@standing/core": "workspace:*",
+    "@stellar/stellar-sdk": "~17.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

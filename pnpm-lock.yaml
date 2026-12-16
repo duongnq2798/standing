@@ -8,6 +8,28 @@ importers:
 
   .: {}
 
+  apps/keeper:
+    dependencies:
+      '@standing/billing-client':
+        specifier: workspace:*
+        version: link:../../packages/billing-client
+      '@standing/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@stellar/stellar-sdk':
+        specifier: ~17.4.0
+        version: 17.4.0
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.7
+        version: 3.2.7(@types/node@22.20.8)
+
   packages/billing-client:
     dependencies:
       '@stellar/stellar-sdk':
