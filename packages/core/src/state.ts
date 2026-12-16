@@ -107,7 +107,10 @@ export function project(events: readonly BillingEvent[]): BillingState {
         s.status = "active";
         s.failedAttempts = 0;
         s.lastFailedAt = null;
-        if (e.type === "charged") s.charges.push({ period: e.period, amount: e.amount, at: e.at, txHash: e.txHash });
+        if (e.type === "charged") {
+          s.charges.push({ period: e.period, amount: e.amount, at: e.at, txHash: e.txHash });
+          s.allowance = s.allowance > e.amount ? s.allowance - e.amount : 0n;
+        }
         break;
       }
       case "charge_failed": {
@@ -123,6 +126,7 @@ export function project(events: readonly BillingEvent[]): BillingState {
         if (!s) break;
         s.status = "cancelled";
         s.cancelledBy = e.by;
+        s.allowance = 0n;
         break;
       }
     }

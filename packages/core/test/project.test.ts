@@ -131,3 +131,17 @@ describe("monthlyRevenue()", () => {
     expect(monthlyRevenue(project(real)).size).toBe(0);
   });
 });
+
+describe("allowance left", () => {
+  it("is the approved allowance minus every charge, and 0 once cancelled", () => {
+    const events: BillingEvent[] = [
+      plan(7n, 10n, 60n),
+      { ...sub(70n, 7n, 3, 0n), allowance: 30n } as BillingEvent,
+      charged(70n, 1, 60n, 10n, 0n),
+      charged(70n, 2, 120n, 10n, 60n),
+    ];
+    expect(project(events).subscriptions.get(70n)!.allowance).toBe(10n);
+    const cancelled = [...events, { ...meta(70n), type: "subscription_cancelled", subscriptionId: 70n, by: "GS70" } as BillingEvent];
+    expect(project(cancelled).subscriptions.get(70n)!.allowance).toBe(0n);
+  });
+});

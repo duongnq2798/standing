@@ -9,17 +9,32 @@ Pivoted on 2026-12-16 from per-invoice muxed addresses (see `DECISIONS.md` D-008
 |---|---|
 | DoraHacks registration | ✅ registered 2026-12-12 |
 | Research (rules, ecosystem, competitors, past winners, design, README) | ✅ `docs/*.md` |
-| Billing contract (`contracts/billing`) | ✅ 14 unit tests incl. an invariant test; clippy clean |
-| Testnet deployment | ✅ `CC3GLBPG34VBOKMELRBJVLSSGBGGP52KYUJXFQPEADAKXKSDURE5LHLC` |
+| Billing contract (`contracts/billing`) | ✅ 15 unit tests incl. an invariant test and the shared-allowance test (D-011); clippy clean |
+| Testnet deployment | ✅ `CACOYEDJXWLT6GHW3UTT2WZJ7A5YPPSI5NUOD5GFH6P7IE4HHRK7ACDO` (redeployed 2026-12-16 with the D-011 fix) |
 | Real on-chain flow (create plan → subscribe → early charge rejected → charge → cancel → charge rejected) | ✅ see evidence below |
 | Generated TS client (`packages/billing-client`) | ✅ builds against stellar-sdk 17.4 |
 | `packages/core` (event decoding, projections: status, due list, charge state, MRR) | ✅ 16 tests on the real testnet events |
 | Keeper / indexer (`apps/keeper`: event sync with cursor + gap detection, due-charge loop, REST, SSE, HMAC webhooks) | ✅ 13 tests; charged a due subscription automatically on testnet (below) |
 | Landing page design (`design/final`, B + A + C) | ✅ taste-skill gate PASS |
-| Web app (dashboard, subscribe page, customer portal) | ⏳ next |
+| Web app (`apps/web`: landing, subscribe, merchant dashboard, my subscriptions, limits) | ✅ 25 unit tests; 19 Playwright tests (axe at 390/768/1440, hold button in the first phone screen, full testnet flow) |
 | Demo script, README, video, submission | ⏳ |
 
-## Testnet evidence so far (contract `CC3GLBPG…LHLC`)
+## Testnet evidence, current deployment (contract `CACOYEDJ…ACDO`)
+| Step | Tx |
+|---|---|
+| create_plan #1 (1 XLM / 60 s) and #2 (5 XLM / 30 days) by the merchant | https://stellar.expert/explorer/testnet/tx/d3d116b37333c35889313fa35b72975560eeda016d1b5b819bd7d24c550bcc15 · https://stellar.expert/explorer/testnet/tx/5ef609cb73ff2d640a08318f9343216840edcadc5cf7eb30f7d1640ed14c38a9 |
+| shared allowance: alice subscribes to #2 (allowance 55 XLM) | https://stellar.expert/explorer/testnet/tx/3215a34b89b362ecc6af3640e2126ce91487f27360681e8894b34cb83b3afd7f |
+| … and to #1 (allowance 57 XLM, the first share kept) | https://stellar.expert/explorer/testnet/tx/52bd8e844894e0c3f1732f75b99f06f8f724a8505d1012fa447d6162b7d67c05 |
+| … cancels the second (allowance back to 55 XLM) | https://stellar.expert/explorer/testnet/tx/063570b435559ed008adbc9305658f3e5e38b2845235cfbd64fab50891e7f8f4 |
+| subscribe #3 through the web app (Playwright test wallet, 3 periods) | https://stellar.expert/explorer/testnet/tx/4db96c72591a0ddf3079b7724a18cf6a5dc2d1d5f1f0257e2dbe3ddadf087c94 |
+| the keeper charges period 2 on its own (source `GDMS…M7QA`) | https://stellar.expert/explorer/testnet/tx/972b11bbda49107d05968c4bafc1b2af3c15668ba8d38a6c8d267e10e48e011a |
+| cancel #3 through the web app | https://stellar.expert/explorer/testnet/tx/e88f360359de0e322a4582584924b79549a4d643e45c4ccc6f95d183f9358734 |
+| charge #3 after cancel → `Error(Contract, #4) SubscriptionCancelled` | rejected in simulation (no tx) |
+| charge #1 before its next period → `Error(Contract, #5) NotDue` | rejected in simulation (no tx) |
+
+After the run, alice's allowance to the contract is 55 XLM: exactly what subscription #1 can still take.
+
+## Testnet evidence, first deployment (contract `CC3GLBPG…LHLC`, superseded by D-011)
 | Step | Tx |
 |---|---|
 | create_plan #1 (1 XLM / 60 s) | https://stellar.expert/explorer/testnet/tx/319bad12fde2e1d3924ebef6dba1a2b5073fb6ef2469ff7681a519f1d22fa41e |

@@ -153,9 +153,16 @@ export interface Client {
   /**
    * Construct and simulate a cancel transaction. Returns an `AssembledTransaction` object which will have a `result` field containing the result of the simulation. If this transaction changes contract state, you will need to call `signAndSend()` on the returned object.
    * Cancels a subscription. Callable by the subscriber or the merchant.
-   * When the subscriber cancels, their allowance is also set to zero.
+   * 
+   * When the subscriber cancels, the shared allowance drops in the same
+   * call by what this subscription could still take
+   * (`amount × (cycles − periods_paid)`), and to zero when nothing else
+   * remains. `live_until_ledger` is the expiry for an allowance that stays
+   * above zero (other live subscriptions); it is ignored otherwise and when
+   * the merchant cancels, since only the subscriber can change their
+   * allowance.
    */
-  cancel: ({caller, subscription_id}: {caller: string, subscription_id: u64}, options?: MethodOptions) => Promise<AssembledTransaction<null>>
+  cancel: ({caller, subscription_id, live_until_ledger}: {caller: string, subscription_id: u64, live_until_ledger: u32}, options?: MethodOptions) => Promise<AssembledTransaction<null>>
 
   /**
    * Construct and simulate a charge transaction. Returns an `AssembledTransaction` object which will have a `result` field containing the result of the simulation. If this transaction changes contract state, you will need to call `signAndSend()` on the returned object.
@@ -174,7 +181,12 @@ export interface Client {
   /**
    * Construct and simulate a subscribe transaction. Returns an `AssembledTransaction` object which will have a `result` field containing the result of the simulation. If this transaction changes contract state, you will need to call `signAndSend()` on the returned object.
    * Subscribes `subscriber` to `plan_id`, pre-authorizing `cycles`
-   * periods (allowance = `amount × cycles`) and paying the first period.
+   * periods and paying the first period.
+   * 
+   * A token allowance is a single number per (subscriber, spender), shared
+   * by all of the subscriber's subscriptions in that token. Subscribing
+   * therefore adds `amount × cycles` to the current allowance instead of
+   * replacing it, so an earlier subscription keeps what it may still take.
    * 
    * `live_until_ledger` is when the allowance expires. The caller chooses
    * it (usually the network maximum at signing time) because the
@@ -248,10 +260,10 @@ export class Client extends ContractClient {
         "AAAABQAAAAAAAAAAAAAADFBsYW5BcmNoaXZlZAAAAAEAAAANcGxhbl9hcmNoaXZlZAAAAAAAAAEAAAAAAAAAB3BsYW5faWQAAAAABgAAAAEAAAAC",
         "AAAABQAAAAAAAAAAAAAAFVN1YnNjcmlwdGlvbkNhbmNlbGxlZAAAAAAAAAEAAAAWc3Vic2NyaXB0aW9uX2NhbmNlbGxlZAAAAAAAAgAAAAAAAAAPc3Vic2NyaXB0aW9uX2lkAAAAAAYAAAABAAAAAAAAAAJieQAAAAAAEwAAAAAAAAAC",
         "AAAAAAAAAAAAAAAEcGxhbgAAAAEAAAAAAAAAB3BsYW5faWQAAAAABgAAAAEAAAPoAAAH0AAAAARQbGFu",
-        "AAAAAAAAAIVDYW5jZWxzIGEgc3Vic2NyaXB0aW9uLiBDYWxsYWJsZSBieSB0aGUgc3Vic2NyaWJlciBvciB0aGUgbWVyY2hhbnQuCldoZW4gdGhlIHN1YnNjcmliZXIgY2FuY2VscywgdGhlaXIgYWxsb3dhbmNlIGlzIGFsc28gc2V0IHRvIHplcm8uAAAAAAAABmNhbmNlbAAAAAAAAgAAAAAAAAAGY2FsbGVyAAAAAAATAAAAAAAAAA9zdWJzY3JpcHRpb25faWQAAAAABgAAAAA=",
+        "AAAAAAAAAdpDYW5jZWxzIGEgc3Vic2NyaXB0aW9uLiBDYWxsYWJsZSBieSB0aGUgc3Vic2NyaWJlciBvciB0aGUgbWVyY2hhbnQuCgpXaGVuIHRoZSBzdWJzY3JpYmVyIGNhbmNlbHMsIHRoZSBzaGFyZWQgYWxsb3dhbmNlIGRyb3BzIGluIHRoZSBzYW1lCmNhbGwgYnkgd2hhdCB0aGlzIHN1YnNjcmlwdGlvbiBjb3VsZCBzdGlsbCB0YWtlCihgYW1vdW50IMOXIChjeWNsZXMg4oiSIHBlcmlvZHNfcGFpZClgKSwgYW5kIHRvIHplcm8gd2hlbiBub3RoaW5nIGVsc2UKcmVtYWlucy4gYGxpdmVfdW50aWxfbGVkZ2VyYCBpcyB0aGUgZXhwaXJ5IGZvciBhbiBhbGxvd2FuY2UgdGhhdCBzdGF5cwphYm92ZSB6ZXJvIChvdGhlciBsaXZlIHN1YnNjcmlwdGlvbnMpOyBpdCBpcyBpZ25vcmVkIG90aGVyd2lzZSBhbmQgd2hlbgp0aGUgbWVyY2hhbnQgY2FuY2Vscywgc2luY2Ugb25seSB0aGUgc3Vic2NyaWJlciBjYW4gY2hhbmdlIHRoZWlyCmFsbG93YW5jZS4AAAAAAAZjYW5jZWwAAAAAAAMAAAAAAAAABmNhbGxlcgAAAAAAEwAAAAAAAAAPc3Vic2NyaXB0aW9uX2lkAAAAAAYAAAAAAAAAEWxpdmVfdW50aWxfbGVkZ2VyAAAAAAAABAAAAAA=",
         "AAAAAAAAAMhQdWxscyBvbmUgcGVyaW9kJ3MgcGF5bWVudCBpZiBpdCBpcyBkdWUuIEFueW9uZSBtYXkgY2FsbCB0aGlzIChhCmtlZXBlciwgdGhlIG1lcmNoYW50LCB0aGUgc3Vic2NyaWJlcikuIFJldHVybnMgYHRydWVgIG9uIHN1Y2Nlc3MgYW5kCmBmYWxzZWAgd2hlbiB0aGUgcHVsbCBmYWlsZWQgYW5kIHRoZSBzdWJzY3JpcHRpb24gaXMgbm93IHBhc3QgZHVlLgAAAAZjaGFyZ2UAAAAAAAEAAAAAAAAAD3N1YnNjcmlwdGlvbl9pZAAAAAAGAAAAAQAAAAE=",
         "AAAAAAAAAD1UcnVlIHdoZW4gW2BCaWxsaW5nOjpjaGFyZ2VgXSB3b3VsZCBhdHRlbXB0IGEgcHVsbCByaWdodCBub3cuAAAAAAAABmlzX2R1ZQAAAAAAAQAAAAAAAAAPc3Vic2NyaXB0aW9uX2lkAAAAAAYAAAABAAAAAQ==",
-        "AAAAAAAAAdZTdWJzY3JpYmVzIGBzdWJzY3JpYmVyYCB0byBgcGxhbl9pZGAsIHByZS1hdXRob3JpemluZyBgY3ljbGVzYApwZXJpb2RzIChhbGxvd2FuY2UgPSBgYW1vdW50IMOXIGN5Y2xlc2ApIGFuZCBwYXlpbmcgdGhlIGZpcnN0IHBlcmlvZC4KCmBsaXZlX3VudGlsX2xlZGdlcmAgaXMgd2hlbiB0aGUgYWxsb3dhbmNlIGV4cGlyZXMuIFRoZSBjYWxsZXIgY2hvb3NlcwppdCAodXN1YWxseSB0aGUgbmV0d29yayBtYXhpbXVtIGF0IHNpZ25pbmcgdGltZSkgYmVjYXVzZSB0aGUKc3Vic2NyaWJlcidzIHNpZ25hdHVyZSBjb3ZlcnMgZXZlcnkgYXJndW1lbnQgb2YgdGhlIG5lc3RlZCBgYXBwcm92ZWAKY2FsbDogYSB2YWx1ZSBkZXJpdmVkIGZyb20gdGhlIGN1cnJlbnQgbGVkZ2VyIGluc2lkZSB0aGUgY29udHJhY3QKd291bGQgZGlmZmVyIGJldHdlZW4gc2ltdWxhdGlvbiBhbmQgZXhlY3V0aW9uIGFuZCBicmVhayB0aGUgc2lnbmF0dXJlLgAAAAAACXN1YnNjcmliZQAAAAAAAAQAAAAAAAAACnN1YnNjcmliZXIAAAAAABMAAAAAAAAAB3BsYW5faWQAAAAABgAAAAAAAAAGY3ljbGVzAAAAAAAEAAAAAAAAABFsaXZlX3VudGlsX2xlZGdlcgAAAAAAAAQAAAABAAAABg==",
+        "AAAAAAAAAs5TdWJzY3JpYmVzIGBzdWJzY3JpYmVyYCB0byBgcGxhbl9pZGAsIHByZS1hdXRob3JpemluZyBgY3ljbGVzYApwZXJpb2RzIGFuZCBwYXlpbmcgdGhlIGZpcnN0IHBlcmlvZC4KCkEgdG9rZW4gYWxsb3dhbmNlIGlzIGEgc2luZ2xlIG51bWJlciBwZXIgKHN1YnNjcmliZXIsIHNwZW5kZXIpLCBzaGFyZWQKYnkgYWxsIG9mIHRoZSBzdWJzY3JpYmVyJ3Mgc3Vic2NyaXB0aW9ucyBpbiB0aGF0IHRva2VuLiBTdWJzY3JpYmluZwp0aGVyZWZvcmUgYWRkcyBgYW1vdW50IMOXIGN5Y2xlc2AgdG8gdGhlIGN1cnJlbnQgYWxsb3dhbmNlIGluc3RlYWQgb2YKcmVwbGFjaW5nIGl0LCBzbyBhbiBlYXJsaWVyIHN1YnNjcmlwdGlvbiBrZWVwcyB3aGF0IGl0IG1heSBzdGlsbCB0YWtlLgoKYGxpdmVfdW50aWxfbGVkZ2VyYCBpcyB3aGVuIHRoZSBhbGxvd2FuY2UgZXhwaXJlcy4gVGhlIGNhbGxlciBjaG9vc2VzCml0ICh1c3VhbGx5IHRoZSBuZXR3b3JrIG1heGltdW0gYXQgc2lnbmluZyB0aW1lKSBiZWNhdXNlIHRoZQpzdWJzY3JpYmVyJ3Mgc2lnbmF0dXJlIGNvdmVycyBldmVyeSBhcmd1bWVudCBvZiB0aGUgbmVzdGVkIGBhcHByb3ZlYApjYWxsOiBhIHZhbHVlIGRlcml2ZWQgZnJvbSB0aGUgY3VycmVudCBsZWRnZXIgaW5zaWRlIHRoZSBjb250cmFjdAp3b3VsZCBkaWZmZXIgYmV0d2VlbiBzaW11bGF0aW9uIGFuZCBleGVjdXRpb24gYW5kIGJyZWFrIHRoZSBzaWduYXR1cmUuAAAAAAAJc3Vic2NyaWJlAAAAAAAABAAAAAAAAAAKc3Vic2NyaWJlcgAAAAAAEwAAAAAAAAAHcGxhbl9pZAAAAAAGAAAAAAAAAAZjeWNsZXMAAAAAAAQAAAAAAAAAEWxpdmVfdW50aWxfbGVkZ2VyAAAAAAAABAAAAAEAAAAG",
         "AAAAAAAAAAAAAAAKcGxhbl9jb3VudAAAAAAAAAAAAAEAAAAG",
         "AAAAAAAAADhQdWJsaXNoZXMgYSBwbGFuLiBJdHMgcHJpY2UgYW5kIHBlcmlvZCBjYW4gbmV2ZXIgY2hhbmdlLgAAAAtjcmVhdGVfcGxhbgAAAAAGAAAAAAAAAAhtZXJjaGFudAAAABMAAAAAAAAABnBheW91dAAAAAAAEwAAAAAAAAAFdG9rZW4AAAAAAAATAAAAAAAAAAZhbW91bnQAAAAAAAsAAAAAAAAABnBlcmlvZAAAAAAABgAAAAAAAAAEbmFtZQAAABAAAAABAAAABg==",
         "AAAAAAAAAENTdG9wcyBuZXcgc3Vic2NyaXB0aW9ucyB0byBhIHBsYW4uIEV4aXN0aW5nIHN1YnNjcmlwdGlvbnMgY29udGludWUuAAAAAAxhcmNoaXZlX3BsYW4AAAABAAAAAAAAAAdwbGFuX2lkAAAAAAYAAAAA",

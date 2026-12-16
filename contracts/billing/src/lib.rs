@@ -338,7 +338,12 @@ impl Billing {
     // ---------------------------------------------------------- subscribers
 
     /// Subscribes `subscriber` to `plan_id`, pre-authorizing `cycles`
-    /// periods (allowance = `amount × cycles`) and paying the first period.
+    /// periods and paying the first period.
+    ///
+    /// A token allowance is a single number per (subscriber, spender), shared
+    /// by all of the subscriber's subscriptions in that token. Subscribing
+    /// therefore adds `amount × cycles` to the current allowance instead of
+    /// replacing it, so an earlier subscription keeps what it may still take.
     ///
     /// `live_until_ledger` is when the allowance expires. The caller chooses
     /// it (usually the network maximum at signing time) because the
@@ -367,9 +372,15 @@ impl Billing {
 
         let this = env.current_contract_address();
         let token = token::TokenClient::new(&env, &plan.token);
+        let total = token
+            .allowance(&subscriber, &this)
+            .checked_add(allowance)
+            .unwrap_or_else(|| panic_with_error!(&env, Error::Overflow));
         // The token contract rejects an expiry in the past or beyond the
-        // network maximum. The amount is what bounds the subscriber's exposure.
-        token.approve(&subscriber, &this, &allowance, &live_until_ledger);
+        // network maximum. The amount is what bounds the subscriber's exposure;
+        // the expiry applies to the whole shared allowance, so clients pass
+        // the network maximum.
+        token.approve(&subscriber, &this, &total, &live_until_ledger);
         token.transfer_from(&this, &subscriber, &plan.payout, &plan.amount);
 
         let subscription_id = Self::subscription_count(env.clone()) + 1;
@@ -411,8 +422,15 @@ impl Billing {
     }
 
     /// Cancels a subscription. Callable by the subscriber or the merchant.
-    /// When the subscriber cancels, their allowance is also set to zero.
-    pub fn cancel(env: Env, caller: Address, subscription_id: u64) {
+    ///
+    /// When the subscriber cancels, the shared allowance drops in the same
+    /// call by what this subscription could still take
+    /// (`amount × (cycles − periods_paid)`), and to zero when nothing else
+    /// remains. `live_until_ledger` is the expiry for an allowance that stays
+    /// above zero (other live subscriptions); it is ignored otherwise and when
+    /// the merchant cancels, since only the subscriber can change their
+    /// allowance.
+    pub fn cancel(env: Env, caller: Address, subscription_id: u64, live_until_ledger: u32) {
         caller.require_auth();
         let mut sub = load_subscription(&env, subscription_id);
         let plan = load_plan(&env, sub.plan_id);
@@ -424,9 +442,14 @@ impl Billing {
         }
         if caller == sub.subscriber {
             let this = env.current_contract_address();
+            let token = token::TokenClient::new(&env, &plan.token);
+            let unpaid = sub.cycles.saturating_sub(sub.periods_paid) as i128;
+            let remaining = plan.amount.saturating_mul(unpaid);
+            let left = (token.allowance(&sub.subscriber, &this) - remaining).max(0);
             // A zero allowance needs no expiry; a constant keeps the signed
             // arguments identical between simulation and execution.
-            token::TokenClient::new(&env, &plan.token).approve(&sub.subscriber, &this, &0, &0);
+            let until = if left == 0 { 0 } else { live_until_ledger };
+            token.approve(&sub.subscriber, &this, &left, &until);
         }
         sub.status = Status::Cancelled;
         write_subscription(&env, subscription_id, &sub);

@@ -22,8 +22,8 @@ import { deliver } from "./webhooks.js";
 const env = process.env;
 const cfg = {
   rpcUrl: env.RPC_URL ?? "https://soroban-testnet.stellar.org",
-  contractId: env.CONTRACT_ID ?? "CC3GLBPG34VBOKMELRBJVLSSGBGGP52KYUJXFQPEADAKXKSDURE5LHLC",
-  startLedger: Number(env.START_LEDGER ?? 6271666),
+  contractId: env.CONTRACT_ID ?? "CACOYEDJXWLT6GHW3UTT2WZJ7A5YPPSI5NUOD5GFH6P7IE4HHRK7ACDO",
+  startLedger: Number(env.START_LEDGER ?? 6274554),
   networkPassphrase: env.NETWORK_PASSPHRASE ?? Networks.TESTNET,
   port: Number(env.PORT ?? 8787),
   dbPath: env.DB_PATH ?? "keeper.db",
@@ -37,6 +37,7 @@ if (cfg.webhooks.length && !cfg.webhookSecret) throw new Error("WEBHOOK_URLS nee
 const log = (msg: string, data?: unknown) => console.log(`${new Date().toISOString()} ${msg}${data === undefined ? "" : ` ${toJson(data)}`}`);
 
 const store = openStore(cfg.dbPath);
+store.bindContract(cfg.contractId);
 const rpc = rpcEvents(cfg.rpcUrl, cfg.contractId);
 const charger = env.KEEPER_SECRET
   ? stellarCharger({ rpcUrl: cfg.rpcUrl, contractId: cfg.contractId, networkPassphrase: cfg.networkPassphrase, secret: env.KEEPER_SECRET })

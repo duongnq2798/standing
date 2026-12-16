@@ -1,0 +1,100 @@
+@import "tailwindcss";
+@import "@fontsource-variable/host-grotesk/wght.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
+
+/* Tokens from design/final (concept B, "the merchant's desk"). The framework palette is replaced, not extended,
+   so no off-system colour can creep in. Contrast is checked in test/contrast.test.ts. */
+@theme {
+  --color-*: initial;
+  --color-bg: #ffffff;
+  --color-surface: #f4f4f4;
+  --color-surface-2: #eeeff1;
+  --color-ink: #111111;
+  --color-muted: #5f5f5f;
+  --color-line: #e4e4e6;
+  --color-line-strong: #8a8a8f;
+  --color-accent: #1a4be0;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #e8eefc;
+  --color-inv: #111111;
+  --color-inv-surface: #1e1e1e;
+  --color-inv-ink: #ffffff;
+  --color-inv-muted: #a3a3a3;
+  --color-ok: #136a3c;
+  --color-ok-bg: #e6f2ea;
+  --color-due: #7a3f00;
+  --color-due-bg: #fdf0dc;
+  --color-due-mark: #b25d00;
+  --color-danger: #a3271b;
+  --color-danger-bg: #fbe9e6;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: "Host Grotesk Variable", "Host Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --radius-*: initial;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-full: 9999px;
+
+  --text-caption: 12px;
+  --text-caption--line-height: 1.4;
+  --text-small: 14px;
+  --text-small--line-height: 1.5;
+  --text-body: clamp(16px, 0.95rem + 0.15vw, 17px);
+  --text-body--line-height: 1.6;
+  --text-lead: clamp(18px, 1rem + 0.6vw, 21px);
+  --text-lead--line-height: 1.5;
+  --text-title: clamp(20px, 1.1rem + 0.6vw, 26px);
+  --text-title--line-height: 1.25;
+  --text-h2: clamp(28px, 1.4rem + 1.4vw, 40px);
+  --text-h2--line-height: 1.08;
+  --text-h1: clamp(36px, 1.6rem + 2.8vw, 64px);
+  --text-h1--line-height: 1.02;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: linear(0, 0.06 2.2%, 0.27 5.4%, 0.62 10.6%, 0.86 15.7%, 0.97 20.6%, 1.03 26%, 1.04 31.5%, 1.02 40%, 1 55%, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 88px;
+  }
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3 { font-weight: 500; letter-spacing: -0.03em; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 2px; }
+  ::selection { background: var(--color-accent-soft); }
+  [data-state="closed"] { pointer-events: none; }
+}
+
+@utility tnum { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "liga" 0; }
+@utility ledger { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-feature-settings: "liga" 0, "calt" 0; letter-spacing: 0; }
+@utility wrap { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 16px; @media (width >= 40rem) { padding-inline: 24px; } @media (width >= 64rem) { padding-inline: 40px; } }
+
+/* the hover layer (taste-skill rule 5): buttons step on hover and press on click; linked cards lift 2px */
+@media (prefers-reduced-motion: no-preference) {
+  .btn { transition: transform 160ms var(--ease-out-expo), background-color 160ms, box-shadow 160ms, color 160ms; }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn:active:not(:disabled) { transform: translateY(0) scale(0.98); transition-duration: 90ms; }
+  .lift { transition: transform 240ms var(--ease-out-expo), box-shadow 240ms; }
+  .lift:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -16px rgb(17 17 17 / 0.35); }
+  .shake { animation: shake 320ms var(--ease-out-expo); }
+  @keyframes shake { 20% { transform: translateX(-4px); } 45% { transform: translateX(3px); } 70% { transform: translateX(-2px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 120ms !important; transition-property: opacity, color, background-color !important; }
+}

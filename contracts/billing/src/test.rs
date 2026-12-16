@@ -300,7 +300,7 @@ fn subscriber_cancel_revokes_allowance_and_stops_charges() {
     let alice = t.customer(100 * PRICE);
     let id = t.billing.subscribe(&alice, &plan, &12, &t.live_until());
 
-    t.billing.cancel(&alice, &id);
+    t.billing.cancel(&alice, &id, &t.live_until());
     assert_eq!(t.env.auths()[0].0, alice);
     assert_eq!(t.sub(id).status, Status::Cancelled);
     assert_eq!(t.token.allowance(&alice, &t.billing.address), 0);
@@ -312,7 +312,7 @@ fn subscriber_cancel_revokes_allowance_and_stops_charges() {
         Err(Ok(err(Error::SubscriptionCancelled)))
     );
     assert_eq!(
-        t.billing.try_cancel(&alice, &id),
+        t.billing.try_cancel(&alice, &id, &t.live_until()),
         Err(Ok(err(Error::SubscriptionCancelled)))
     );
 }
@@ -326,10 +326,10 @@ fn merchant_can_cancel_but_strangers_cannot() {
 
     let mallory = t.customer(0);
     assert_eq!(
-        t.billing.try_cancel(&mallory, &id),
+        t.billing.try_cancel(&mallory, &id, &t.live_until()),
         Err(Ok(err(Error::NotAllowed)))
     );
-    t.billing.cancel(&t.merchant, &id);
+    t.billing.cancel(&t.merchant, &id, &t.live_until());
     assert_eq!(t.sub(id).status, Status::Cancelled);
 }
 
@@ -353,7 +353,7 @@ fn merchant_credit_pushes_next_charge_forward() {
     assert_eq!(s.next_charge_at, START + 2 * MONTH);
     assert_eq!(t.billing.try_charge(&id), Err(Ok(err(Error::NotDue))));
 
-    t.billing.cancel(&alice, &id);
+    t.billing.cancel(&alice, &id, &t.live_until());
     assert_eq!(
         t.billing.try_credit_period(&id),
         Err(Ok(err(Error::SubscriptionCancelled)))
@@ -390,4 +390,27 @@ fn never_charges_more_than_one_period_per_period() {
         assert_eq!(paid, PRICE * t.sub(id).periods_paid as i128);
         assert_eq!(t.token.balance(&t.billing.address), 0);
     }
+}
+
+#[test]
+fn two_subscriptions_share_one_allowance_without_clobbering() {
+    // A token allowance is one number per (subscriber, spender). Each subscription adds its own cap
+    // and a cancel removes only what that subscription could still take.
+    let t = T::new();
+    let plan = t.plan(MONTH);
+    let alice = t.customer(100 * PRICE);
+    let a = t.billing.subscribe(&alice, &plan, &12, &t.live_until());
+    let b = t.billing.subscribe(&alice, &plan, &3, &t.live_until());
+    assert_eq!(t.token.allowance(&alice, &t.billing.address), (11 + 2) * PRICE);
+
+    t.billing.cancel(&alice, &b, &t.live_until());
+    assert_eq!(t.token.allowance(&alice, &t.billing.address), 11 * PRICE);
+
+    t.advance(MONTH);
+    assert!(t.billing.charge(&a));
+    assert_eq!(t.sub(a).periods_paid, 2);
+    assert_eq!(t.token.allowance(&alice, &t.billing.address), 10 * PRICE);
+
+    t.billing.cancel(&alice, &a, &t.live_until());
+    assert_eq!(t.token.allowance(&alice, &t.billing.address), 0);
 }

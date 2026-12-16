@@ -22,6 +22,8 @@ export interface Store {
   events(): BillingEvent[];
   /** Events stored after the one with this id, in chain order. */
   eventsAfter(id: string): BillingEvent[];
+  /** Ties the file to one contract; throws if it already holds another contract's events. */
+  bindContract(contractId: string): void;
   cursor(): string | null;
   setCursor(cursor: string): void;
   setGap(gap: Gap): void;
@@ -54,6 +56,11 @@ export function openStore(path: string): Store {
     add: (e) => insert.run(e.id, e.ledger, toStored(e)).changes > 0,
     events: () => rows(all.all()),
     eventsAfter: (id) => rows(after.all(id)),
+    bindContract(contractId) {
+      const bound = meta("contract");
+      if (bound && bound !== contractId) throw new Error(`This store holds events of contract ${bound}, not ${contractId}. Use another DB_PATH.`);
+      if (!bound) setMeta.run("contract", contractId);
+    },
     cursor: () => meta("cursor"),
     setCursor: (c) => void setMeta.run("cursor", c),
     setGap: (g) => void setMeta.run("gap", JSON.stringify(g)),

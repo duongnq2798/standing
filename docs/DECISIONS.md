@@ -49,3 +49,30 @@ First on-chain `subscribe` failed with `Error(Auth, InvalidAction)`. The contrac
 **Process.** Round 1 (hand-made metaphor comps) was rejected. Round 2 was built by three parallel taste-skill subagents. The full process is distilled into the private repo `design-playbook`.
 
 **Cost if wrong.** Mostly copy and layout, since the tokens are re-derived in the app build.
+
+## D-011 — The token allowance is shared; subscribe adds to it, cancel removes one share (2026-12-16)
+
+**Problem.** A SEP-41 allowance is one number per (subscriber, spender). The first deployment (`CC3GLBPG…LHLC`) set it to the new subscription's cap on every `subscribe` and to 0 on every subscriber `cancel`. With two subscriptions in the same token, the second `subscribe` overwrote what the first could still take, and cancelling either one left the other unable to charge. The dashboard showed it: subscriber alice's real allowance on chain was 0 while the indexer reported 3.00 XLM.
+
+**Fix.**
+- `subscribe` reads the current allowance and approves `current + amount × cycles`.
+- `cancel(caller, id, live_until_ledger)` by the subscriber approves `current − amount × (cycles − periods_paid)`, floored at 0, with expiry 0 when nothing remains. The merchant's cancel cannot change the allowance (it needs the subscriber's signature). Leftover allowance is still bounded by each subscription's own period accounting.
+- Clients pass the network's furthest expiry, since the expiry applies to the shared allowance.
+- The indexer's `allowance` is now per subscription: the approved cap minus its charges, 0 once cancelled.
+
+**Evidence.** New test `two_subscriptions_share_one_allowance_without_clobbering` (15 contract tests). Redeployed as `CACOYEDJXWLT6GHW3UTT2WZJ7A5YPPSI5NUOD5GFH6P7IE4HHRK7ACDO`. On testnet, alice's allowance went 55 → 57 → 55 XLM across two subscribes and one cancel (txs in `PROJECT_STATUS.md`).
+
+**Cost if wrong.** A subscribe whose allowance changes between simulation and submission (a charge lands in between) fails its auth check and must be retried; nothing is lost.
+
+## D-012 — Web app shape: static landing plus a single-page app under /app (2026-12-16)
+
+**Decision.**
+- `/` serves the approved landing (`design/final`, gate PASS) unchanged as a static file. Its fonts are self-hosted now, and its actions lead into the app.
+- `/app/*` is a React 19 + Vite + Tailwind v4 single-page app with three screens: subscribe (`/app/subscribe/:plan`), the merchant dashboard (`/app/merchant`) and the subscriber's list (`/app/me`), plus `/app/limits`.
+- Reads come from the keeper (REST + SSE). Writes are signed in Freighter.
+- The Stellar SDK and the contract client load only on intent (signing, reading the chain directly), so first-load JS is about 135 kB gzip.
+- Any account's dashboard can be read with `?account=G…`, without a wallet, so judges can tour without installing Freighter.
+
+**Why.** Rebuilding the landing in React would re-open a design that already passed its gate. The app screens need state, signing and live data, which the static kit does not give.
+
+**Cost if wrong.** Two style systems, the kit's for the landing and Tailwind tokens for the app. Both use the same palette and fonts.
