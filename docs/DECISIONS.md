@@ -37,3 +37,15 @@ The vault cannot observe mux ids on-chain, so invoice status is computed off-cha
 
 ### D-009 · 2026-12-16 · Allowance expiry is a client argument
 First on-chain `subscribe` failed with `Error(Auth, InvalidAction)`. The contract computed `live_until = max_live_until_ledger()` itself; that value changes between simulation and execution, and the subscriber's signature covers the nested `approve` arguments. Unit tests with `mock_all_auths` could not catch it. Fix: `subscribe(..., live_until_ledger)` is chosen by the client; `cancel` zeroes the allowance with a constant expiry `0`. Lesson recorded: every flow must also be exercised on testnet with real signatures.
+
+## D-010 — Design direction: concept B as base, plus parts of A and C (2026-12-16)
+
+**Decision.** The web uses round-2 concept B ("the merchant's desk": light, Host Grotesk + JetBrains Mono, biro-blue accent, merchant dashboard as the hero) as its base. Two parts come from the other concepts:
+- from concept A: the capped subscribe screen and the subscriber's "my subscriptions" view with cancel;
+- from concept C: each contract rule paired with its exact error (`#5 NotDue`, `#4 SubscriptionCancelled`, `#6 RetryTooSoon`).
+
+**Why.** B reads most like a real product, and its hero shows real testnet data. It also covers the full judging journey: evidence with rejections, guarantees, and a FAQ on fees and limits. Its light tone suits money. A's main strength is the cap; C's is the error mapping.
+
+**Process.** Round 1 (hand-made metaphor comps) was rejected. Round 2 was built by three parallel taste-skill subagents. The full process is distilled into the private repo `design-playbook`.
+
+**Cost if wrong.** Mostly copy and layout, since the tokens are re-derived in the app build.
