@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standing — Concept C · Repeat Sign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;900&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #FAFAF7;
+    --ink: #161A2B;       /* 16:1 */
+    --muted: #535A70;     /* 6.8:1 */
+    --staff: #B7BDCA;
+    --tempo: #B0246A;     /* 6.2:1 on paper */
+    --tempo-soft: #F6E3EC;
+    --fail: #B4410C;
+    --sans: "Schibsted Grotesk", system-ui, sans-serif;
+    --mono: "Spline Sans Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); color: var(--ink); }
+  body { margin: 0; font: 400 17px/1.6 var(--sans); }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--tempo); outline-offset: 3px; }
+  .wrap { max-width: 76rem; margin: 0 auto; padding: 0 24px; }
+
+  .proof { font: 400 12px/1.5 var(--mono); color: var(--muted); padding: 12px 0; }
+  .proof a { color: var(--ink); }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 16px 0 8px; }
+  .brand { display: flex; align-items: center; gap: 10px; font: 900 24px/1 var(--sans); letter-spacing: -0.03em; text-decoration: none; }
+  nav a { margin-left: 28px; text-decoration: none; color: var(--muted); }
+  nav a.cta { color: var(--paper); background: var(--ink); padding: 10px 18px; border-radius: 999px; }
+
+  .hero { padding: 56px 0 24px; }
+  h1 { font: 900 clamp(56px, 9vw, 140px)/0.88 var(--sans); letter-spacing: -0.045em; margin: 0; text-wrap: balance; max-width: 11ch; }
+  .hero-row { display: grid; grid-template-columns: 1fr 22rem; gap: 48px; align-items: end; }
+  .lead { font-size: 20px; line-height: 1.5; color: var(--muted); margin: 0 0 22px; }
+  .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { padding: 14px 22px; border-radius: 999px; text-decoration: none; font: 500 17px/1 var(--sans); border: 1.5px solid var(--ink); }
+  .btn.primary { background: var(--tempo); border-color: var(--tempo); color: #fff; }
+
+  /* ---------------- the stave ---------------- */
+  .stave-wrap { margin: 64px -24px 0; padding: 0 24px; overflow-x: auto; }
+  .stave { width: 100%; min-width: 760px; height: auto; display: block; }
+  .stave .line { stroke: var(--staff); stroke-width: 1.2; }
+  .stave .bar { stroke: var(--ink); stroke-width: 1.6; }
+  .stave .paid { fill: var(--ink); }
+  .stave .next { fill: none; stroke: var(--tempo); stroke-width: 2.4; }
+  .stave .future { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+  .stave .stem { stroke: var(--ink); stroke-width: 1.6; }
+  .stave .label { font: 400 13px var(--mono); fill: var(--muted); }
+  .stave .lbl-paid { fill: var(--ink); }
+  .stave .playhead { stroke: var(--tempo); stroke-width: 2; animation: play 1.8s cubic-bezier(.16,1,.3,1) both; }
+  @keyframes play { from { transform: translateX(-320px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .stave-note { font: 400 13px/1.5 var(--mono); color: var(--muted); margin: 8px 0 0; }
+  .key { display: flex; gap: 26px; flex-wrap: wrap; font-size: 14px; color: var(--muted); margin: 14px 0 0; }
+  .key svg { vertical-align: -3px; margin-right: 6px; }
+
+  /* ---------------- rules as a score legend ---------------- */
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .rules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 88px 0; border-top: 1.5px solid var(--ink); }
+  .rule { padding: 22px 22px 0 0; }
+  .rule + .rule { padding-left: 22px; border-left: 1px solid var(--staff); }
+  .rule .sym { height: 40px; }
+  .rule h3 { font: 700 21px/1.2 var(--sans); letter-spacing: -0.01em; margin: 12px 0 8px; }
+  .rule p { color: var(--muted); margin: 0; font-size: 16px; }
+
+  /* ---------------- subscribe ---------------- */
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; margin-bottom: 96px; }
+  .pair h2 { font: 900 clamp(36px, 4.6vw, 64px)/0.95 var(--sans); letter-spacing: -0.035em; margin: 0 0 18px; }
+  .pair p { color: var(--muted); font-size: 19px; max-width: 40ch; }
+  .card { border: 1.5px solid var(--ink); border-radius: 24px; padding: 30px; background: #fff; }
+  .card .who { color: var(--muted); font-size: 15px; }
+  .card .amt { white-space: nowrap; font: 900 clamp(44px, 12vw, 64px)/1 var(--sans); letter-spacing: -0.04em; margin: 10px 0 4px; }
+  .mini { width: 100%; height: 56px; margin: 18px 0 6px; }
+  .mini .line { stroke: var(--staff); stroke-width: 1; }
+  .card table { width: 100%; border-collapse: collapse; margin: 14px 0 22px; font-size: 15px; }
+  .card td { padding: 10px 0; border-top: 1px solid #E4E6EC; }
+  .card td + td { text-align: right; font: 500 14px var(--mono); }
+  .hold { width: 100%; padding: 19px; border-radius: 999px; border: 0; background: var(--ink); color: var(--paper); font: 500 18px/1 var(--sans); position: relative; overflow: hidden; cursor: pointer; }
+  .hold::before { content: ""; position: absolute; inset: 0; background: var(--tempo); transform: scaleX(0); transform-origin: left; transition: transform 600ms linear; }
+  .hold:active::before { transform: scaleX(1); }
+  .hold span { position: relative; }
+  .pair .fine { text-align: center; color: var(--muted); font-size: 13px; margin: 12px auto 0; max-width: none; }
+
+  /* ---------------- evidence ---------------- */
+  .evidence { background: var(--ink); color: var(--paper); border-radius: 28px; padding: 48px; margin-bottom: 64px; }
+  .evidence h2 { font: 900 clamp(30px, 3.4vw, 46px)/1 var(--sans); letter-spacing: -0.03em; margin: 0 0 8px; }
+  .evidence p { color: #BFC4D3; margin: 0 0 28px; }
+  .ev { display: grid; grid-template-columns: 9rem 1fr auto; gap: 18px; padding: 14px 0; border-top: 1px solid #2E3450; align-items: baseline; }
+  .ev .when { font: 400 13px var(--mono); color: #BFC4D3; }
+  .ev .what { font-weight: 500; }
+  .ev a, .ev code { font: 400 12px var(--mono); color: #F3B7D3; word-break: break-all; }
+  footer { padding: 0 0 40px; color: var(--muted); font-size: 14px; }
+
+  @media (max-width: 900px) {
+    .hero-row, .pair, .rules { grid-template-columns: 1fr; }
+    .rule + .rule { padding-left: 0; border-left: 0; border-top: 1px solid var(--staff); }
+    .rule { padding-bottom: 22px; }
+    nav a:not(.cta) { display: none; }
+    .ev { grid-template-columns: 1fr; gap: 4px; }
+    .evidence { padding: 28px 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .stave .playhead { animation: none; }
+    .hold::before { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="proof">Tempo enforced by contract <a href="https://stellar.expert/explorer/testnet/contract/CC3GLBPG34VBOKMELRBJVLSSGBGGP52KYUJXFQPEADAKXKSDURE5LHLC">CC3G…LHLC</a> on Stellar testnet · <a href="#limits">limits</a></div>
+  <header class="top">
+    <a class="brand" href="#"><svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true"><path d="M3 2v26M7 2v26" stroke="#161A2B" stroke-width="2.2"/><circle cx="14" cy="11" r="2.6" fill="#B0246A"/><circle cx="14" cy="19" r="2.6" fill="#B0246A"/></svg>Standing</a>
+    <nav><a href="#how">How it works</a><a href="#docs">Docs</a><a class="cta" href="#start">Start billing</a></nav>
+  </header>
+
+  <section class="hero">
+    <div class="hero-row">
+      <h1>Same price. Same beat. Stop any bar.</h1>
+      <div>
+        <p class="lead">Recurring stablecoin billing on Stellar. Your customer agrees to a fixed tempo and a fixed number of repeats. The contract keeps time.</p>
+        <div class="ctas"><a class="btn primary" href="#start">Write a plan</a><a class="btn" href="#evidence">Hear it on testnet</a></div>
+      </div>
+    </div>
+
+    <div class="stave-wrap">
+      <svg class="stave" viewBox="0 0 1200 165" role="img" aria-label="Example subscription as a score: 12 repeats authorized, 3 paid, the 4th is next">
+        <g>
+          <line class="line" x1="0" y1="60" x2="1200" y2="60"/><line class="line" x1="0" y1="76" x2="1200" y2="76"/><line class="line" x1="0" y1="92" x2="1200" y2="92"/><line class="line" x1="0" y1="108" x2="1200" y2="108"/><line class="line" x1="0" y1="124" x2="1200" y2="124"/>
+        </g>
+        <!-- start repeat -->
+        <line class="bar" x1="20" y1="60" x2="20" y2="124" style="stroke-width:5"/><line class="bar" x1="28" y1="60" x2="28" y2="124"/>
+        <circle cx="38" cy="84" r="3.2" fill="#161A2B"/><circle cx="38" cy="100" r="3.2" fill="#161A2B"/>
+        <g id="notes"></g>
+        <!-- end repeat -->
+        <circle cx="1146" cy="84" r="3.2" fill="#161A2B"/><circle cx="1146" cy="100" r="3.2" fill="#161A2B"/>
+        <line class="bar" x1="1156" y1="60" x2="1156" y2="124"/><line class="bar" x1="1164" y1="60" x2="1164" y2="124" style="stroke-width:5"/>
+        <text x="1160" y="44" text-anchor="middle" style="font:700 22px Schibsted Grotesk;fill:#B0246A">×12</text>
+        <line class="playhead" x1="340" y1="40" x2="340" y2="146"/>
+      </svg>
+    </div>
+    <p class="stave-note">5.00 USDC per bar. One bar is one month. The repeat sign is the cap: 60.00 USDC, ever.</p>
+    <div class="key">
+      <span><svg width="16" height="16"><ellipse cx="8" cy="8" rx="6.5" ry="5" fill="#161A2B" transform="rotate(-20 8 8)"/></svg>Paid</span>
+      <span><svg width="16" height="16"><ellipse cx="8" cy="8" rx="6" ry="4.6" fill="none" stroke="#B0246A" stroke-width="2.2" transform="rotate(-20 8 8)"/></svg>Due next</span>
+      <span><svg width="16" height="16"><ellipse cx="8" cy="8" rx="6" ry="4.6" fill="none" stroke="#161A2B" stroke-width="1.5" transform="rotate(-20 8 8)"/></svg>Authorized</span>
+      <span><svg width="16" height="16"><text x="3" y="13" style="font:700 15px sans-serif;fill:#B4410C">♭</text></svg>Failed, retrying</span>
+      <span><svg width="16" height="16"><path d="M5 1v14M10 1v14" stroke="#161A2B" stroke-width="2"/></svg>Cancelled</span>
+    </div>
+  </section>
+
+  <section class="rules" id="how">
+    <h2 class="sr-only">How it works</h2>
+    <div class="rule"><svg class="sym" width="60" height="40" aria-hidden="true"><ellipse cx="14" cy="24" rx="9" ry="7" fill="#161A2B" transform="rotate(-20 14 24)"/><line x1="22" y1="22" x2="22" y2="2" stroke="#161A2B" stroke-width="1.8"/></svg><h3>One note per bar</h3><p>A charge only plays once its period has begun. Missed bars are rests, never doubled up.</p></div>
+    <div class="rule"><svg class="sym" width="60" height="40" aria-hidden="true"><text x="2" y="32" style="font:900 30px Schibsted Grotesk;fill:#161A2B">4/4</text></svg><h3>The tempo is fixed</h3><p>A plan's price and period never change. A new price is a new piece the customer must choose.</p></div>
+    <div class="rule"><svg class="sym" width="60" height="40" aria-hidden="true"><path d="M8 4v32M16 4v32" stroke="#161A2B" stroke-width="2.4"/></svg><h3>Stop on any bar</h3><p>Cancelling writes the final double bar and sets the allowance to zero in the same transaction.</p></div>
+    <div class="rule"><svg class="sym" width="60" height="40" aria-hidden="true"><text x="4" y="32" style="font:700 32px sans-serif;fill:#B4410C">♭</text></svg><h3>Wrong notes are logged</h3><p>A failed charge marks the subscription past due on-chain and retries on a fixed interval.</p></div>
+  </section>
+
+  <section class="pair" id="start">
+    <div>
+      <h2>Read the whole score before you sign.</h2>
+      <p>The subscribe screen shows the tempo, the number of repeats and the most that can ever be charged. One signature covers the cap and the first bar.</p>
+    </div>
+    <div class="card">
+      <div class="who">Example: Nhà Sách Online · Pro plan</div>
+      <div class="amt">5.00 USDC</div>
+      <div class="who">every month</div>
+      <svg class="mini" viewBox="0 0 400 56" aria-hidden="true">
+        <line class="line" x1="0" y1="16" x2="400" y2="16"/><line class="line" x1="0" y1="28" x2="400" y2="28"/><line class="line" x1="0" y1="40" x2="400" y2="40"/>
+        <g id="mini"></g>
+        <text x="392" y="10" text-anchor="end" style="font:700 13px Schibsted Grotesk;fill:#B0246A">×12</text>
+      </svg>
+      <table>
+        <tr><td>Repeats you authorize</td><td>12</td></tr>
+        <tr><td>Most you can ever be charged</td><td>60.00 USDC</td></tr>
+        <tr><td>Charged today</td><td>5.00 USDC</td></tr>
+        <tr><td>Stop</td><td>any time, from your wallet</td></tr>
+      </table>
+      <button class="hold" type="button"><span>Hold to start</span></button>
+      <p class="fine">One wallet signature. Standing never holds your funds.</p>
+    </div>
+  </section>
+
+  <section class="evidence" id="evidence">
+    <h2>Played live on testnet</h2>
+    <p>Subscription #1 on contract CC3G…LHLC, a 60-second demo tempo.</p>
+    <div class="ev"><span class="when">Bar 1</span><span class="what">Subscribed and charged 1 XLM</span><a href="https://stellar.expert/explorer/testnet/tx/e9bf3ef8577a522e2c6fc58f20cfedd64e41d031f7740fd1ecbcb4e400c97cb2">e9bf3ef8…c97cb2</a></div>
+    <div class="ev"><span class="when">Too early</span><span class="what">Charge refused before the bar began</span><code>Error(Contract, #5)</code></div>
+    <div class="ev"><span class="when">Bar 2</span><span class="what">Charged 1 XLM, triggered by a third party</span><a href="https://stellar.expert/explorer/testnet/tx/b48cf56154e2b67ed4d6c1a5b7c4d84b3c436de9f125a36e10651995ec3a6175">b48cf561…3a6175</a></div>
+    <div class="ev"><span class="when">Final bar</span><span class="what">Cancelled by the subscriber, allowance 0</span><a href="https://stellar.expert/explorer/testnet/tx/82aa18586abdd6f51377d5a4575aa632b34a6c0b6c5b292f399cbd1bef591d87">82aa1858…591d87</a></div>
+  </section>
+
+  <footer id="limits">Testnet only. The contract is unaudited. No trackers, no cookies. Concept C — design comp, not the live product.</footer>
+</div>
+<script>
+  // 12 bars between the repeat signs; 3 paid, 1 next, 8 authorized.
+  const g = document.getElementById("notes");
+  const x0 = 60, w = (1136 - 60) / 12;
+  const ys = [100, 92, 84, 92, 100, 92, 84, 76, 84, 92, 100, 92];
+  let svg = "";
+  for (let i = 0; i < 12; i++) {
+    const cx = x0 + w * i + w / 2, cy = ys[i];
+    const cls = i < 3 ? "paid" : i === 3 ? "next" : "future";
+    svg += `<ellipse class="${cls}" cx="${cx}" cy="${cy}" rx="10" ry="7.5" transform="rotate(-20 ${cx} ${cy})"/>`;
+    svg += `<line class="stem" x1="${cx + 9}" y1="${cy - 2}" x2="${cx + 9}" y2="${cy - 44}"/>`;
+    if (i > 0) svg += `<line class="bar" x1="${x0 + w * i}" y1="60" x2="${x0 + w * i}" y2="124" style="stroke-width:1"/>`;
+    svg += `<text class="label ${i < 3 ? "lbl-paid" : ""}" x="${cx}" y="150" text-anchor="middle">${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][i]}</text>`;
+  }
+  g.innerHTML = svg;
+  const m = document.getElementById("mini");
+  let ms = "";
+  for (let i = 0; i < 12; i++) {
+    const cx = 14 + i * 31, cy = [40, 34, 28, 34][i % 4];
+    ms += `<ellipse cx="${cx}" cy="${cy}" rx="6" ry="4.6" transform="rotate(-20 ${cx} ${cy})" ${i === 0 ? 'fill="#B0246A"' : 'fill="none" stroke="#161A2B" stroke-width="1.4"'}/>`;
+  }
+  m.innerHTML = ms;
+</script>
+</body>
+</html>

@@ -22,3 +22,9 @@ data/
 Thumbs.db
 .vscode/
 .idea/
+
+# design: the taste-skill kit copies and check output are regenerated, not source
+design/**/assets/
+design/**/.taste-skill/
+design/**/shots/layout/
+design/**/shots/*.png

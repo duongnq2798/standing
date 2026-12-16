@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="sharp" data-ground="sage" data-buttons="solid" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Standing: recurring stablecoin billing for Stellar apps</title>
+<meta name="description" content="Publish a plan, let the customer sign once and charge each period from TypeScript. A Soroban contract fixes the price, caps the total and never holds the funds.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Standing: recurring stablecoin billing for Stellar apps">
+<meta property="og:description" content="Three calls from TypeScript, six rules enforced by a Soroban contract, live on Stellar testnet.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#111111">
+<!-- <link rel="canonical" href="https://(the client's domain)/"> -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #111111; --p-surface: #1c1c1c; --p-ink: #f2f2f2; --p-muted: #8f8f8f;
+  --p-accent: #a08672; --p-accent-ink: #111111; --p-action: #a08672; --p-action-ink: #111111;
+  --p-inv-bg: #f2f2f2; --p-inv-surface: #e0e0e0; --p-inv-ink: #111111; --p-inv-muted: #5c5c5c;
+  --p-inv-accent: #a08672; --p-inv-accent-ink: #111111; --p-inv-action: #a08672; --p-inv-action-ink: #111111;
+  --font-display: "Geist", system-ui, sans-serif;
+  --font-text: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.045em;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/diagrams/diagram.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/liquid-type/moment.js">
+<link rel="modulepreload" href="assets/moments/pinned-chapters/moment.js">
+<!-- page CSS: only what sits inside a visual (the drawn windows, the event card, the rule terminals) and one --p-h per card group -->
+<style>
+  /* ---- the drawn windows (hero, integration frames, tests): one dark editor look. Lines wrap under their
+     own indent rather than run out of the window, so no width cuts a word */
+  .win { --w-bg: #161616; --w-ink: #e9e7e3; --w-dim: #9a968f; --w-line: rgb(255 255 255 / .08);
+         background: var(--w-bg); color: var(--w-ink); border: 1px solid rgb(255 255 255 / .1); border-radius: 10px;
+         box-shadow: 0 30px 60px -30px rgb(0 0 0 / .6), 0 0 0 1px rgb(0 0 0 / .25); overflow: hidden;
+         font: 400 12.5px/20px var(--font-mono); text-align: left; }
+  .win__bar { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 14px; border-bottom: 1px solid var(--w-line);
+              font: 500 12px/1 var(--font-text); color: var(--w-dim); white-space: nowrap; overflow: hidden; }
+  .win__dots { display: inline-flex; gap: 6px; } .win__dots i { width: 10px; height: 10px; border-radius: 50%; background: #333; }
+  .win__tab { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 2px; color: var(--w-ink); box-shadow: inset 0 -1px 0 var(--w-ink); }
+  .win__tab img { width: 14px; height: 14px; }
+  .code, .term { margin: 0; font: inherit; white-space: normal; }
+  .code { padding: 12px 0 14px; counter-reset: ln; --gut: 48px; }
+  .code > span { display: block; position: relative; min-height: 1lh; white-space: pre-wrap; overflow-wrap: anywhere;
+                 padding: 0 var(--ly-cut-room, 16px) 0 calc(var(--gut) + 2ch); text-indent: -2ch; }
+  .code > span::before { counter-increment: ln; content: counter(ln); position: absolute; left: 0; width: calc(var(--gut) - 16px); text-indent: 0; text-align: right; color: #6f6b65; }
+  .code > span.is-mark { background: rgb(160 134 114 / .16); box-shadow: inset 2px 0 0 var(--p-accent); }
+  .code .k { color: #a9a49c; } .code .f { color: #ffffff; font-weight: 500; } .code .s { color: #bccbaa; }
+  .code .n { color: #e2c7a6; } .code .c { color: #8f8a83; }
+  .term { padding: 12px 16px 16px; }
+  .term > span { display: block; min-height: 1lh; white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 4ch; text-indent: -4ch; }
+  .term .p { color: var(--w-dim); } .term .ok { color: #9fc29a; } .term .no { color: #e39a8a; } .term .d { color: #9a968f; }
+  .term .is-mark { background: rgb(160 134 114 / .16); box-shadow: inset 2px 0 0 var(--p-accent); margin-inline: -16px; padding-inline: calc(16px + 4ch) 16px; }
+
+  /* ---- hero: the code window (cut by the frame's right and bottom edges, its last lines fading into the
+     ground) and the event card on the still grain ground */
+  .hero__art > .ly-piece--main { bottom: calc(-1 * var(--ly-cut)); display: flex; flex-direction: column; box-shadow: 0 40px 80px -40px rgb(0 0 0 / .7); }
+  .hero__art .code { flex: none; padding-bottom: 0; height: calc(12px + round(down, 100% - 40px - var(--ly-cut) - 12px, 1lh)); overflow: hidden;
+                     -webkit-mask: linear-gradient(#000 calc(100% - 100px), rgb(0 0 0 / .35)); mask: linear-gradient(#000 calc(100% - 100px), rgb(0 0 0 / .35)); }
+  .hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 316px; z-index: 2; }
+  @media (max-width: 1279px) { .hero__art .win { font-size: 12px; line-height: 19px; } }
+  @media (max-width: 1023px) { .hero__art > .ly-piece--note { left: var(--s-4); bottom: var(--s-4); width: 290px; } }
+  @media (max-width: 639px) { .hero__art .win { font-size: 11px; line-height: 17px; } .hero__art .code { --gut: 34px; } }
+  .ev { background: #f6f5f2; color: #1b1a18; border-radius: 10px; border: 1px solid rgb(0 0 0 / .08);
+        box-shadow: 0 24px 48px -24px rgb(0 0 0 / .45); overflow: hidden; font-family: var(--font-text); }
+  .ev__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 40px; padding: 0 14px;
+              border-bottom: 1px solid rgb(0 0 0 / .08); font-size: 12.5px; font-weight: 500; }
+  .ev__net { display: inline-flex; align-items: center; gap: 6px; font: 500 12px/1 var(--font-mono); color: #5d5a55; }
+  .ev__net img { width: 13px; height: 13px; }
+  .ev__view { position: relative; height: 156px; overflow: hidden; }
+  .ev__list { list-style: none; margin: 0; padding: 0; animation: ev-slide var(--m-cycle) linear infinite; }
+  .ev__row { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; column-gap: 10px; align-items: center;
+             height: 52px; padding: 8px 14px; border-bottom: 1px solid rgb(0 0 0 / .06); }
+  .ev__row > i { grid-row: 1 / span 2; width: 7px; height: 7px; border-radius: 50%; background: #8a867f; }
+  .ev__row.is-ok > i { background: #4f8a55; } .ev__row.is-no > i { background: #b6503d; }
+  .ev__row b { font: 500 12.5px/18px var(--font-mono); color: #1b1a18; }
+  .ev__row code { font: 400 12px/18px var(--font-mono); color: #5d5a55; text-align: right; }
+  .ev__row.is-no code { color: #9b3f2e; }
+  .ev__row span { grid-column: 2 / -1; font-size: 12px; line-height: 16px; color: #5d5a55; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ev__list > .ev__row:first-child { animation: ev-in var(--m-cycle) linear infinite; }
+  @keyframes ev-slide { 0%, 6% { transform: translateY(-52px); } 6% { animation-timing-function: cubic-bezier(.22,1,.36,1); } 18%, 100% { transform: translateY(0); } }
+  @keyframes ev-in { 0%, 6% { opacity: 0; } 16%, 100% { opacity: 1; } }
+
+  /* ---- rules: a small terminal centred on each card's lit panel */
+  #rules .panel { --p-h: 176px; --calm: var(--ground-surface); --calm-k: 55%; --vy: 50%; }
+  #rules .stage > .at-center { width: calc(100% - 40px); max-width: 340px; }
+  .rt { background: #161616; color: #e9e7e3; border-radius: 9px; border: 1px solid rgb(255 255 255 / .1);
+        box-shadow: 0 12px 28px -16px rgb(0 0 0 / .5); padding: 14px 16px 16px; font: 400 12.5px/20px var(--font-mono); }
+  .rt > span { display: block; padding-left: 18px; text-indent: -18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .rt i { display: inline-block; width: 18px; text-indent: 0; font-style: normal; color: #9a968f; }
+  .rt .ok { color: #9fc29a; } .rt .ok i { color: #9fc29a; }
+  .rt .no { color: #e39a8a; } .rt .no i { color: #e39a8a; }
+  .rt .d { color: #9a968f; }
+  .rt .e { color: #d9b99c; padding-left: 18px; text-indent: 0; }
+  @media (max-width: 1279px) { #rules .rt { font-size: 11.5px; line-height: 18px; padding: 10px 14px 12px; } }
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    #rules .panel { --p-h: 136px; }
+    #rules .card > .panel { margin-top: var(--s-5); }
+    #tests .frame { padding: var(--s-5); }
+    main #tests .frame > .win { font-size: 10.5px; line-height: 16px; }
+    #tests .facts li { padding-block: var(--s-2); }
+    #tests .facts li:first-child { display: none; }
+    #tests .facts li:nth-child(2) { border-top: 1px solid var(--line); }
+    #evidence .ev-table [role="row"] { min-height: 42px; }
+    #evidence .ev-table { margin-top: var(--s-5); }
+  }
+  /* a tablet: each screen's card row runs down to that screen's foot, as from 1024px (system.css) */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    main > #rules.g2 > .wrap > .grid:last-child, main > #rules.g2 > .wrap > .group > .grid:last-child { align-self: stretch; flex: 1 1 auto; min-height: 0; }
+  }
+  /* a phone: each card is its title and its terminal, set in the card's flow */
+  @media (max-width: 639px) {
+    #rules h2 .muted { display: none; }
+    #rules .card > p { display: none; }
+    #rules .card > .panel { height: auto; min-height: 0; margin: var(--s-3) 0 0; padding: 0; background: none; overflow: visible; }
+    #rules .card > .panel::before, #rules .card > .panel::after { display: none; }
+    #rules .panel > .stage { position: static; }
+    #rules .stage > .at-center { position: static; translate: none; width: auto; max-width: none; }
+    #rules .rt { font-size: 11px; line-height: 17px; padding: 10px 12px 12px; box-shadow: none; }
+    #rules .card { --c-pad: 14px; }
+    #rules .grid { gap: 10px; }
+    #rules .card > .panel { margin-top: var(--s-2); }
+    #rules .rt { line-height: 16px; padding-block: 8px 10px; }
+    #rules .rt-more { display: none; }
+  }
+
+  /* ---- anyone: the statement set large (the liquid-type moment) beside the who-may-call diagram */
+  #anyone, #evidence { --g-screen: 100svh; }
+  .statement__type { font-size: clamp(44px, 8vw, 116px); line-height: .98; letter-spacing: var(--display-tracking-xl); max-width: 12ch; }
+  .anyone__frame { --ratio: 58%; }
+  .anyone__frame > .dg { position: absolute; inset: 0; }
+  @media (max-width: 639px) { .anyone__frame { --ratio: 92%; } }
+
+  /* ---- tests: the cargo test terminal on the lit frame, down to the section's foot */
+  #tests > .wrap { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
+  #tests .frame { align-self: stretch; }
+  #tests .frame > .win { width: 100%; max-width: 600px; font-size: 12px; line-height: 20px; }
+  #tests .term > span { word-break: break-all; }
+  .facts { list-style: none; margin: var(--s-6) 0 0; padding: 0; display: grid; }
+  .facts li { padding: var(--s-3) 0; border-top: 1px solid var(--line); font-size: var(--t-body); line-height: 1.5; }
+  .facts li:last-child { border-bottom: 1px solid var(--line); }
+  @media (max-width: 1023px) {
+    #tests > .wrap { grid-template-rows: auto minmax(0, 1fr); row-gap: var(--s-7); }
+    #tests .frame > .win { font-size: 11.5px; line-height: 18px; }
+  }
+
+  /* ---- integrate: each surface's window inside the moment's lit 4:3 frame; at rest on a tablet the step
+     stands over its window at full width, on a phone the window takes its own height */
+  #integrate .mo-pc__visual .win { width: 100%; max-width: 560px; }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    #integrate:not(.is-live) .mo-pc__step .mo-pc__visual.mo-pc__visual--lit { aspect-ratio: auto; height: max(320px, calc((200svh - 480px) / 3)); padding: 20px; }
+    main > #integrate[data-moment]:not(.is-live) { min-height: 200svh; }
+  }
+  @media (max-width: 639px) {
+    #integrate:not(.is-live) .mo-pc__visual.mo-pc__visual--lit { aspect-ratio: auto; padding: 16px; }
+    #integrate .mo-pc__visual .win { font-size: 11px; line-height: 17px; }
+    #integrate .mo-pc__visual .code { --gut: 34px; }
+    main > #integrate[data-moment]:not(.is-live) { min-height: 200lvh; }
+  }
+
+  /* ---- evidence: the testnet table */
+  .ev-contract { display: grid; gap: var(--s-2); justify-items: start; }
+  .ev-contract a { display: inline-flex; align-items: center; gap: var(--s-3); max-width: 100%; }
+  .ev-contract img { width: 20px; height: 18px; flex: none; }
+  .ev-contract code { font: 400 14px/20px var(--font-mono); overflow-wrap: anywhere; min-width: 0; }
+  .ev-table { display: grid; margin-top: var(--s-7); }
+  .ev-table [role="row"] { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 2fr) minmax(0, 4fr) minmax(0, 2fr); column-gap: var(--gutter);
+                           align-items: center; min-height: 60px; border-top: 1px solid var(--line); }
+  .ev-table .ev-head { min-height: 36px; border-top: 0; }
+  .ev-table [role="columnheader"] { font-size: var(--t-label); font-weight: 500; color: var(--muted); }
+  .ev-table code { font: 400 14px/20px var(--font-mono); }
+  .ev-table .is-no { color: #8a3424; }
+  .ev-table a.link { font-family: var(--font-mono); font-size: 14px; }
+  @media (max-width: 1023px) {
+    .ev-table .ev-head { display: none; }
+    .ev-table [role="row"] { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; padding-block: 12px; }
+    .ev-table [role="row"] > :nth-child(2) { display: none; }
+    .ev-table [role="row"] > :nth-child(1) { grid-column: 1; }
+    .ev-table [role="row"] > :nth-child(3) { grid-column: 1; color: var(--muted); }
+    .ev-table [role="row"] > :nth-child(4) { grid-column: 2; grid-row: 1 / span 2; }
+    .ev-contract a { width: 100%; }
+  }
+  @media (max-width: 639px) {
+    #evidence { --hm: 1; }
+    #evidence h2 .muted { display: none; }
+    .ev-table { margin-top: var(--s-5); }
+    .ev-table [role="row"] { padding-block: 6px; min-height: 0; row-gap: 0; }
+    .ev-table [role="row"] > :nth-child(4) { grid-row: 1; }
+    .ev-table [role="row"] > :nth-child(3) { grid-column: 1 / -1; }
+    .ev-table code { font-size: 13px; }
+  }
+
+  @media (max-width: 639px) {
+    .hero__proof > .ic-chip:last-child { display: none; }
+    #tests { --hm: 2; }
+    #tests .frame > .win { font-size: 11px; line-height: 17px; }
+    #tests .term > span { word-break: break-all; }
+    .ev-table [role="row"] { font-size: var(--t-small); }
+    #contact .footer__lede { display: none; }
+    #contact .footer__col { grid-column: auto / span 4; }
+  }
+  /* ---- footer: the columns three to a row on a tablet */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    #contact .grid > .span-6 { grid-column: 1 / -1; }
+    #contact .footer__col { grid-column: auto / span 4; }
+  }
+</style>
+</head>
+<body>
+<!-- type: software (site-kind software; fintech developer tool)
+     deal: hero collage (split and centred re-dealt: concepts B and A hold them), nav nav-cards re-dealt to nav-centre (no photographs),
+           close close-type, footer footer-dark, rhythm dark-band (Tests on .ground-inverse), buttons solid, mark ring,
+           palette lunar-grey-bronze, type geist (funnel re-dealt: concept A holds it), lit ground sage, grounds bg-mist (anyone), bg-band (evidence)
+     effect: grain-gradient in the hero frame, held still (the event card's loop is the hero's one motion)
+     moments: liquid-type in #anyone (the claim developers doubt most), pinned-chapters in #integrate (three surfaces in the space of one) -->
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>Standing</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#rules">Rules</a></div>
+      <div class="nav__item"><a class="nav__link" href="#tests">Tests</a></div>
+      <div class="nav__item">
+        <a class="nav__link" href="#integrate">Integrate <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Client</p>
+              <a href="#integrate">TypeScript client<span>Typed calls and events</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Server</p>
+              <a href="#integrate">REST and SSE<span>State and a live stream</span></a>
+              <a href="#integrate">Webhooks<span>Signed with HMAC</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#evidence">Evidence</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="#integrate">Create a plan</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h">Recurring stablecoin billing for Stellar apps</h1>
+        <p class="hero__lead">Three calls from TypeScript: publish a plan, have the customer sign once, charge each period. A Soroban contract fixes the price and never holds the funds.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="#integrate">Create a plan<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#evidence">See it on testnet</a></div>
+        <p class="hero__proof"><span class="ic-chip"><img class="ic" data-icon="si:stellar" src="assets/icons/stellar.svg" alt="" width="18" height="16">Live on testnet</span><span class="ic-chip"><img class="ic ic-ink" data-icon="rust" src="assets/icons/rust.svg" alt="" width="18" height="18">14 contract tests</span><span class="ic-chip"><img class="ic" data-icon="typescript" src="assets/icons/typescript.svg" alt="" width="18" height="18">TypeScript client</span></p>
+      </div>
+      <div class="hero__art span-6 start-7" data-fx="grain-gradient" data-fx-seed="14" data-fx-params='{"speed":0,"grainMotion":0,"calm":0.35,"calmX":0.45,"calmY":0.4,"contrast":0.5}' data-m-loop role="img" aria-label="The billing.ts file calling createPlan, subscribe and charge, beside the events of the testnet demo plan: cancelled, charged, a charge rejected with error 5, subscribed">
+        <div class="ly-piece ly-piece--main win" aria-hidden="true">
+          <div class="win__bar"><span class="win__dots"><i></i><i></i><i></i></span><span class="win__tab"><img src="assets/icons/typescript.svg" alt="" width="14" height="14">billing.ts</span></div>
+<pre class="code"><span><span class="k">import</span> { Client } <span class="k">from</span> <span class="s">"@standing/core"</span>;</span>
+<span><span class="k">const</span> billing = <span class="k">new</span> <span class="f">Client</span>(config);</span>
+<span></span>
+<span><span class="c">// 1. a plan: its terms never change</span></span>
+<span><span class="k">const</span> planId = <span class="k">await</span> billing.<span class="f">createPlan</span>({</span>
+<span>  merchant, payout, token: xlm,</span>
+<span>  amount: <span class="n">10_000_000n</span>, period: <span class="n">60</span>,</span>
+<span>  name: <span class="s">"Demo plan: 1 XLM / minute"</span>,</span>
+<span>});</span>
+<span><span class="c">// 2. sign once: cap = amount × cycles</span></span>
+<span><span class="k">const</span> subscriptionId = <span class="k">await</span> billing.<span class="f">subscribe</span>({</span>
+<span>  subscriber, planId, cycles: <span class="n">3</span>, liveUntilLedger,</span>
+<span>});</span>
+<span><span class="c">// 3. anyone may call this when due</span></span>
+<span class="is-mark"><span class="k">await</span> billing.<span class="f">charge</span>({ subscriptionId });</span>
+<span></span>
+<span><span class="k">const</span> sub = <span class="k">await</span> billing.<span class="f">subscription</span>({ subscriptionId });</span>
+<span>sub.status;      <span class="c">// "Active" | "PastDue" | "Cancelled"</span></span>
+<span>sub.periodsPaid; <span class="c">// 2</span></span>
+<span></span>
+<span><span class="k">await</span> billing.<span class="f">cancel</span>({ caller: subscriber, subscriptionId });</span></pre>
+        </div>
+        <div class="ly-piece ly-piece--note ev" aria-hidden="true">
+          <div class="ev__head"><span>Events, demo plan #1</span><span class="ev__net"><img src="assets/icons/stellar.svg" alt="" width="13" height="13">testnet</span></div>
+          <div class="ev__view">
+            <ol class="ev__list">
+              <li class="ev__row"><i></i><b>cancelled</b><code>82aa18…1d87</code><span>by the subscriber, allowance now 0</span></li>
+              <li class="ev__row is-ok"><i></i><b>charged</b><code>b48cf5…6175</code><span>period 2, sent by a third party</span></li>
+              <li class="ev__row is-no"><i></i><b>charge</b><code>#5 NotDue</code><span>too early, rejected, no transaction</span></li>
+              <li class="ev__row is-ok"><i></i><b>subscribed</b><code>e9bf3e…7cb2</code><span>period 1 paid, cap 3 XLM</span></li>
+              <li class="ev__row"><i></i><b>plan_created</b><code>319bad…a41e</code><span>plan #1, 1 XLM a minute, 3 periods</span></li>
+              <li class="ev__row is-no"><i></i><b>charge</b><code>#4 Cancelled</code><span>after cancel, rejected, no transaction</span></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section g2 g2m" id="rules" aria-labelledby="rules-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="rules-h">Six billing rules in the contract. <span class="muted">Break one and the call fails with a numbered error.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row span-6 m-nolift">
+            <h3>Charges once per period</h3>
+            <p>Early charges fail. Missed periods are skipped, never billed in bulk.</p>
+            <div class="panel"><div class="stage"><div class="at-center">
+              <div class="ui rt" role="img" aria-label="A second charge in the same period fails with Error(Contract, #5) NotDue">
+                <span><i>›</i>charge({ subscriptionId: 1 })</span>
+                <span class="ok"><i>✓</i>charged, period 1</span>
+                <span><i>›</i>charge({ subscriptionId: 1 })</span>
+                <span class="no"><i>✕</i>Error(Contract, #5)</span>
+                <span class="e">NotDue</span>
+              </div>
+            </div></div></div>
+          </article>
+          <article class="card card--row span-6 m-nolift">
+            <h3>Stops at cancel</h3>
+            <p>Cancel sets the allowance to 0 in the same transaction.</p>
+            <div class="panel"><div class="stage"><div class="at-center">
+              <div class="ui rt" role="img" aria-label="After cancel, a charge fails with Error(Contract, #4) SubscriptionCancelled">
+                <span><i>›</i>cancel({ caller, subscriptionId: 1 })</span>
+                <span class="ok"><i>✓</i>cancelled, allowance 0</span>
+                <span><i>›</i>charge({ subscriptionId: 1 })</span>
+                <span class="no"><i>✕</i>Error(Contract, #4)</span>
+                <span class="e">SubscriptionCancelled</span>
+              </div>
+            </div></div></div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row span-6 m-nolift">
+            <h3>Records a failed charge</h3>
+            <p>A low balance marks it past due. Retries wait a quarter period, a day at most.</p>
+            <div class="panel"><div class="stage"><div class="at-center">
+              <div class="ui rt" role="img" aria-label="A failed charge marks the subscription past due; an early retry fails with Error(Contract, #6) RetryTooSoon">
+                <span><i>›</i>charge({ subscriptionId: 2 })</span>
+                <span class="d"><i>→</i>false, status PastDue</span>
+                <span><i>›</i>charge({ subscriptionId: 2 })</span>
+                <span class="no"><i>✕</i>Error(Contract, #6)</span>
+                <span class="e">RetryTooSoon</span>
+              </div>
+            </div></div></div>
+          </article>
+        <article class="card card--row span-6 m-nolift">
+          <h3>Keeps the price fixed</h3>
+          <p>No call edits a plan. A new price is a new plan.</p>
+          <div class="panel"><div class="stage"><div class="at-center">
+            <div class="ui rt" role="img" aria-label="There is no call that updates a plan; a new price is published as plan 2">
+              <span><i>›</i>updatePlan({ planId: 1, amount })</span>
+              <span class="no"><i>✕</i>no such function</span>
+              <span><i>›</i>createPlan({ amount: 2 XLM, … })</span>
+              <span class="ok"><i>✓</i>plan #2</span>
+              <span class="d rt-more">  plan #1 keeps billing 1 XLM</span>
+            </div>
+          </div></div></div>
+        </article>
+        <article class="card card--row span-6 m-nolift">
+          <h3>Shows the cap before signing</h3>
+          <p>Allowance = price × periods, up to 120: the most a customer can pay.</p>
+          <div class="panel"><div class="stage"><div class="at-center">
+            <div class="ui rt" role="img" aria-label="The cap is amount times cycles; more than 120 cycles fails with Error(Contract, #9) InvalidCycles">
+              <span class="d"><i>=</i>cap 1 XLM × 3 cycles = 3 XLM</span>
+              <span><i>›</i>subscribe({ cycles: 121, … })</span>
+              <span class="no"><i>✕</i>Error(Contract, #9)</span>
+              <span class="e">InvalidCycles</span>
+            </div>
+          </div></div></div>
+        </article>
+        <article class="card card--row span-6 m-nolift">
+          <h3>Never holds the funds</h3>
+          <p>Payments go by transfer_from, from the customer to the payout address.</p>
+          <div class="panel"><div class="stage"><div class="at-center">
+            <div class="ui rt" role="img" aria-label="Payments go from the subscriber to the payout address; the contract balance stays 0 over 400 random steps">
+              <span><i>›</i>transfer_from(subscriber, payout)</span>
+              <span class="d"><i>=</i>balance(contract) == 0</span>
+              <span><i>›</i>400 random steps</span>
+              <span class="ok"><i>✓</i>0 after every step</span>
+            </div>
+          </div></div></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section bg-mist" id="anyone" aria-labelledby="anyone-h">
+    <div class="wrap">
+      <h2 id="anyone-h" class="statement__type mo-lt__type" data-moment="liquid-type">Any Stellar account can call charge.</h2>
+      <div class="grid" style="margin-top: var(--s-7)">
+        <p class="t-lead span-5">Your keeper, a cron job or any third party can send it. The contract checks the period, the cap and the status first, so the caller changes nothing.</p>
+        <div class="frame anyone__frame span-6 start-7" data-dg-still>
+          <div class="dg" data-diagram='{"layout":"fanin","alt":"Your keeper, a cron job or any account calls charge on the billing contract, which pays one period to the merchant payout.","sources":[{"label":"Your keeper","icon":"ui:server","sub":"every period"},{"label":"Cron job","icon":"ui:clock","sub":"on a timer"},{"label":"Any account","icon":"ui:user","sub":"third party"}],"target":{"label":"charge()","icon":"si:stellar"},"then":{"label":"Payout","icon":"ui:wallet","meta":"one period"}}'></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="tests" aria-labelledby="tests-h">
+    <div class="wrap grid">
+      <div class="span-5">
+        <h2 id="tests-h">14 contract tests and a 400-step invariant</h2>
+        <p class="t-lead" style="margin-top: var(--s-5)">The invariant makes 400 random time jumps and charge attempts. After each one it checks what the merchant was paid, and that the contract holds nothing.</p>
+        <ul class="facts">
+          <li>Written in Rust for Soroban, run with cargo test.</li>
+          <li>Unit tests mock signatures, so every flow also ran on testnet with real ones.</li>
+          <li>Not audited yet. Testnet only.</li>
+        </ul>
+      </div>
+      <div class="frame frame--lit span-6 start-7">
+          <div class="ui win" role="img" aria-label="cargo test output: 14 tests pass, among them never_charges_more_than_one_period_per_period">
+            <div class="win__bar"><span class="win__dots"><i></i><i></i><i></i></span><span class="win__tab"><img class="ic-keep" src="assets/icons/rust.svg" alt="" width="14" height="14" loading="lazy" style="filter: invert(1)">contracts/billing</span></div>
+<pre class="term"><span><span class="p">$</span> cargo test -p billing</span>
+<span class="d">running 14 tests</span>
+<span><span class="ok">ok</span>  create_plan_stores_terms_and_counts_ids</span>
+<span><span class="ok">ok</span>  create_plan_validates_input</span>
+<span><span class="ok">ok</span>  create_plan_needs_merchant_signature</span>
+<span><span class="ok">ok</span>  subscribe_pays_first_period_and_sets_capped_allowance</span>
+<span><span class="ok">ok</span>  subscribe_rejects_bad_input</span>
+<span><span class="ok">ok</span>  archived_plan_takes_no_new_subscribers_but_keeps_billing_old_ones</span>
+<span><span class="ok">ok</span>  charge_pulls_exactly_one_period_when_due</span>
+<span><span class="ok">ok</span>  missed_periods_are_skipped_not_charged_in_bulk</span>
+<span><span class="ok">ok</span>  exhausted_allowance_marks_past_due_and_rate_limits_retries</span>
+<span><span class="ok">ok</span>  low_balance_fails_then_recovers_after_top_up</span>
+<span><span class="ok">ok</span>  subscriber_cancel_revokes_allowance_and_stops_charges</span>
+<span><span class="ok">ok</span>  merchant_can_cancel_but_strangers_cannot</span>
+<span><span class="ok">ok</span>  merchant_credit_pushes_next_charge_forward</span>
+<span class="is-mark"><span class="ok">ok</span>  never_charges_more_than_one_period_per_period</span>
+<span></span>
+<span>test result: <span class="ok">ok</span>. 14 passed; 0 failed</span></pre>
+          </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="integrate" style="--h: 2" data-moment="pinned-chapters" aria-labelledby="integrate-h">
+    <div class="wrap mo-pc__grid">
+      <div class="mo-pc__text">
+        <h2 id="integrate-h">Three ways to build on the contract</h2>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>Call it from TypeScript</h3>
+            <p>@standing/core wraps every contract call with typed arguments and decodes its events, from plan_created to charge_failed.</p>
+            <figure class="mo-pc__visual mo-pc__visual--lit" role="img" aria-label="TypeScript: check isDue, charge, read the subscription status and cancel">
+              <div class="ui win">
+                <div class="win__bar"><span class="win__dots"><i></i><i></i><i></i></span><span class="win__tab"><img src="assets/icons/typescript.svg" alt="" width="14" height="14" loading="lazy">keeper.ts</span></div>
+<pre class="code"><span><span class="k">const</span> args = { subscriptionId: <span class="n">1</span> };</span>
+<span><span class="k">if</span> (<span class="k">await</span> billing.<span class="f">isDue</span>(args))</span>
+<span>  <span class="k">await</span> billing.<span class="f">charge</span>(args);</span>
+<span></span>
+<span><span class="k">const</span> sub = <span class="k">await</span> billing.<span class="f">subscription</span>(args);</span>
+<span>sub.status;      <span class="c">// "Cancelled"</span></span>
+<span>sub.periodsPaid; <span class="c">// 2</span></span>
+<span></span>
+<span class="is-mark"><span class="k">await</span> billing.<span class="f">cancel</span>({ ...args, caller });</span></pre>
+              </div>
+            </figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Read billing state over REST and SSE</h3>
+            <p>The indexer follows the contract's events. Fetch one subscription, or keep one SSE stream open for every charge.</p>
+            <figure class="mo-pc__visual mo-pc__visual--lit" role="img" aria-label="A terminal: GET a subscription as JSON, then an SSE stream of charged and cancelled events">
+              <div class="ui win">
+                <div class="win__bar"><span class="win__dots"><i></i><i></i><i></i></span><span class="win__tab">zsh</span></div>
+<pre class="term"><span><span class="p">$</span> curl $KEEPER/v1/subscriptions/1</span>
+<span>{ "id": 1, "status": "Cancelled",</span>
+<span>  "periodsPaid": 2, "allowance": "0" }</span>
+<span></span>
+<span><span class="p">$</span> curl -N $KEEPER/v1/events</span>
+<span class="d">event: charged</span>
+<span>data: {"subscription":1,"period":2}</span>
+<span class="d">event: cancelled</span>
+<span class="is-mark">data: {"subscription":1,"tx":"82aa18…"}</span></pre>
+              </div>
+            </figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Receive signed billing webhooks</h3>
+            <p>charged, charge_failed and cancelled are posted to your endpoint, signed with HMAC so you can check the sender.</p>
+            <figure class="mo-pc__visual mo-pc__visual--lit" role="img" aria-label="A webhook request for charge_failed on the Pro plan, with an HMAC signature header">
+              <div class="ui win">
+                <div class="win__bar"><span class="win__dots"><i></i><i></i><i></i></span><span class="win__tab">POST /hooks/standing</span></div>
+<pre class="term"><span class="d">x-standing-signature: sha256=4f0c…9e2a</span>
+<span></span>
+<span>{</span>
+<span class="is-mark">  "type": "charge_failed",</span>
+<span>  "subscription": 7,</span>
+<span>  "plan": "Pro plan · 5.00 USDC / month",</span>
+<span>  "status": "PastDue",</span>
+<span>  "retryAfter": "24h"</span>
+<span>}</span></pre>
+              </div>
+            </figure>
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"></div>
+    </div>
+  </section>
+
+  <section class="section bg-band bg-bleed" id="evidence" aria-labelledby="evidence-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="evidence-h">Demo plan #1, run on testnet. <span class="muted">Every step links to stellar.expert.</span></h2>
+      </div>
+      <p class="ev-contract"><span class="t-label">Contract on testnet</span><a class="link" href="https://stellar.expert/explorer/testnet/contract/CC3GLBPG34VBOKMELRBJVLSSGBGGP52KYUJXFQPEADAKXKSDURE5LHLC"><img src="assets/icons/stellar.svg" alt="" width="20" height="17" loading="lazy"><code>CC3GLBPG34VBOKMELRBJVLSSGBGGP52KYUJXFQPEADAKXKSDURE5LHLC</code></a></p>
+      <div class="ev-table" role="table" aria-label="Testnet transactions of demo plan 1">
+        <div role="row" class="ev-head"><span role="columnheader">What happened</span><span role="columnheader">Call</span><span role="columnheader">Result</span><span role="columnheader">On stellar.expert</span></div>
+        <div role="row"><span role="cell">Merchant publishes plan #1</span><span role="cell"><code>create_plan</code></span><span role="cell">1 XLM a minute, 3 periods</span><span role="cell"><a class="link" href="https://stellar.expert/explorer/testnet/tx/319bad12fde2e1d3924ebef6dba1a2b5073fb6ef2469ff7681a519f1d22fa41e">319bad…a41e</a></span></div>
+        <div role="row"><span role="cell">Customer signs once</span><span role="cell"><code>subscribe</code></span><span role="cell">Cap 3 XLM, period 1 paid</span><span role="cell"><a class="link" href="https://stellar.expert/explorer/testnet/tx/e9bf3ef8577a522e2c6fc58f20cfedd64e41d031f7740fd1ecbcb4e400c97cb2">e9bf3e…7cb2</a></span></div>
+        <div role="row"><span role="cell">Charge before period 2</span><span role="cell"><code>charge</code></span><span role="cell" class="is-no"><code>Error(Contract, #5)</code> NotDue</span><span role="cell"><a class="link" href="https://stellar.expert/explorer/testnet/contract/CC3GLBPG34VBOKMELRBJVLSSGBGGP52KYUJXFQPEADAKXKSDURE5LHLC">No transaction</a></span></div>
+        <div role="row"><span role="cell">Third party charges period 2</span><span role="cell"><code>charge</code></span><span role="cell">1 XLM to the payout</span><span role="cell"><a class="link" href="https://stellar.expert/explorer/testnet/tx/b48cf56154e2b67ed4d6c1a5b7c4d84b3c436de9f125a36e10651995ec3a6175">b48cf5…6175</a></span></div>
+        <div role="row"><span role="cell">Subscriber cancels</span><span role="cell"><code>cancel</code></span><span role="cell">Allowance set to 0</span><span role="cell"><a class="link" href="https://stellar.expert/explorer/testnet/tx/82aa18586abdd6f51377d5a4575aa632b34a6c0b6c5b292f399cbd1bef591d87">82aa18…1d87</a></span></div>
+        <div role="row"><span role="cell">Charge after the cancel</span><span role="cell"><code>charge</code></span><span role="cell" class="is-no"><code>Error(Contract, #4)</code> Cancelled</span><span role="cell"><a class="link" href="https://stellar.expert/explorer/testnet/contract/CC3GLBPG34VBOKMELRBJVLSSGBGGP52KYUJXFQPEADAKXKSDURE5LHLC">No transaction</a></span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Bill in stablecoins from your own code</h2>
+        <p>Testnet only for now. MIT licensed; the contract is not audited yet.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="#integrate">Create a plan<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4">
+          <a class="nav__logo footer__mark" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>Standing</a>
+          <p class="footer__lede">Recurring billing on Stellar, enforced by a contract.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Contract</h3><ul><li><a href="#rules">Rules</a></li><li><a href="#tests">Tests</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Integrate</h3><ul><li><a href="#integrate">TypeScript</a></li><li><a href="#integrate">REST and SSE</a></li><li><a href="#integrate">Webhooks</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Testnet</h3><ul><li><a href="#evidence">Evidence</a></li><li><a href="https://stellar.expert/explorer/testnet/contract/CC3GLBPG34VBOKMELRBJVLSSGBGGP52KYUJXFQPEADAKXKSDURE5LHLC">Contract</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Standing. MIT licensed.</span>
+        <span>Product names and logos are trademarks of their owners.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module">
+  // the hero's event card: each cycle of its CSS loop (ev-slide) brings the next event of the testnet run in at the top;
+  // motion.js pauses it, restarts it on hover and holds it on its finished picture on a phone and under reduced motion
+  const list = document.querySelector('.ev__list');
+  if (list) list.addEventListener('animationiteration', e => { if (e.target === list) list.prepend(list.lastElementChild); });
+</script>
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="assets/diagrams/mount.js"></script>
+</body>
+</html>

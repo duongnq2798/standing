@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="sharp" data-ground="sage" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Standing: recurring USDC billing for online merchants on Stellar</title>
+<meta name="description" content="Publish a plan once, let customers approve a capped allowance from their own wallet, and collect each period straight to your payout address. Live on Stellar testnet.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Standing: recurring USDC billing for online merchants">
+<meta property="og:description" content="Non-custodial subscriptions in stablecoins on Stellar. The contract enforces the rules; funds go straight to your payout address.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#ffffff">
+<!-- <link rel="canonical" href="https://[the client's domain]/"> : the domain is not known yet -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #ffffff; --p-surface: #f4f4f4; --p-ink: #111111; --p-muted: #6b6b6b;
+  --p-accent: #1a4be0; --p-accent-ink: #ffffff; --p-action: #1a4be0; --p-action-ink: #ffffff;
+  --p-inv-bg: #111111; --p-inv-surface: #1e1e1e; --p-inv-ink: #ffffff; --p-inv-muted: #9a9a9a;
+  --p-inv-accent: #ffffff; --p-inv-accent-ink: #111111; --p-inv-action: #ffffff; --p-inv-action-ink: #111111;
+  --font-display: "Host Grotesk", system-ui, sans-serif;
+  --font-text: "Host Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.04em;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/window/fragment.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
+<link rel="modulepreload" href="assets/moments/letters-assemble/moment.js">
+<!-- page CSS: only what sits inside a visual (the drawn product windows), one --p-h for the card group,
+     and the evidence table -->
+<style>
+/* ---------- shared: the product's own UI (drawn windows) ---------- */
+.mono, .dk code, .w code { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; }
+.st { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px 0 7px; border-radius: 4px;
+      font: 500 12px/1 var(--font-text); white-space: nowrap; color: #1d1d1f; background: #eeeff1; }
+.st::before { content: ""; flex: none; width: 8px; height: 8px; }
+.st--active::before { border-radius: 50%; background: #1d1d1f; }
+.st--due { color: #7a3f00; background: #fdf0dc; }
+.st--due::before { width: 9px; height: 8px; background: #b25d00; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.st--off { color: #55575c; background: transparent; box-shadow: inset 0 0 0 1px #d9dadd; }
+.st--off::before { width: 9px; height: 9px; background:
+  linear-gradient(45deg, transparent 43%, #6a6c71 43%, #6a6c71 57%, transparent 57%),
+  linear-gradient(-45deg, transparent 43%, #6a6c71 43%, #6a6c71 57%, transparent 57%); }
+.ok, .no { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; }
+.ok { background: #e6f2ea; color: #136a3c; } .no { background: #fbe9e6; color: #a3271b; }
+.ok svg, .no svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- 1. hero: the merchant desk ---------- */
+.hero__art { background:
+    radial-gradient(70% 60% at 18% 10%, color-mix(in oklab, var(--ground-surface) 80%, white), transparent 70%),
+    radial-gradient(60% 50% at 92% 100%, color-mix(in oklab, var(--ground-bg) 75%, var(--ground-accent)), transparent 70%),
+    var(--ground-bg); }
+.hero__art::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .2; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .3 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.hero__proof { font-size: var(--t-small); color: var(--ink); }
+#statement .mo-la__sub { color: var(--ink); }
+.dk { background: #fff; color: #1d1d1f; border-radius: 8px; font: 400 13px/1.35 var(--font-text);
+      box-shadow: 0 0 0 1px rgb(17 17 17 / .08), 0 24px 48px -28px rgb(17 17 17 / .45), 0 2px 6px -2px rgb(17 17 17 / .12); overflow: hidden; }
+.dk__bar { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 var(--ly-cut-room) 0 16px; border-bottom: 1px solid #ececee; }
+.dk__brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+.dk__brand .mark { width: 16px; height: 16px; }
+.dk__sep { color: #b8b9bd; }
+.dk__ws { display: inline-flex; align-items: center; gap: 6px; color: #3d3f44; }
+.dk__ws::after { content: ""; width: 6px; height: 6px; border: solid #8a8c91; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.dk__env { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 4px;
+           background: #fff4d6; color: #6b4a00; font: 500 12px/1 var(--font-text); }
+.dk__env::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #c98a00; }
+.dk__body { display: grid; grid-template-columns: 136px minmax(0, 1fr); }
+.dk__side { display: grid; align-content: start; gap: 2px; padding: 12px 8px; border-right: 1px solid #ececee; background: #fafafb; min-height: 720px; }
+.dk__side span { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 5px; color: #4a4c51; white-space: nowrap; }
+.dk__side span i { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid currentColor; opacity: .55; flex: none; }
+.dk__side span.is-on { background: #fff; color: #111; font-weight: 500; box-shadow: 0 0 0 1px #e6e6e9; }
+.dk__side span.is-on i { opacity: 1; }
+.dk__label { margin: 14px 8px 4px; font: 500 12px/1 var(--font-text); color: #6e7075; }
+.dk__plan { display: grid; gap: 1px; padding: 6px 8px; border-radius: 5px; }
+.dk__plan b { font-weight: 500; color: #1d1d1f; white-space: nowrap; } .dk__plan small { font-size: 11.5px; color: #6e7075; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dk__plan.is-real b::after { content: "testnet"; margin-left: 6px; padding: 1px 4px; border-radius: 3px; font: 500 10.5px/1.3 var(--font-text); color: #1a4be0; background: #e8eefc; vertical-align: 1px; }
+.dk__main { padding: 16px var(--ly-cut-room) 0 16px; min-width: 0; }
+.dk__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.dk__head h4 { margin: 0; font: 500 17px/1.2 var(--font-display); letter-spacing: -0.01em; }
+.dk__head p { margin: 2px 0 0; font-size: 12px; color: #6e7075; }
+.dk__btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 5px; background: #111; color: #fff; font-weight: 500; font-size: 12.5px; white-space: nowrap; }
+.dk__btn::before { content: "+"; font-size: 15px; line-height: 1; margin-top: -1px; }
+.dk__sched { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 14px; border: 1px solid #ececee; border-radius: 6px; }
+.dk__sched > div { display: grid; gap: 2px; padding: 8px 10px; }
+.dk__sched > div + div { border-left: 1px solid #ececee; }
+.dk__sched small { font-size: 12px; color: #6e7075; }
+.dk__sched b { font: 500 15px/1.2 var(--font-text); font-variant-numeric: tabular-nums; }
+.dk__tabs { display: flex; gap: 16px; margin-top: 14px; border-bottom: 1px solid #ececee; font-size: 12.5px; color: #6e7075; }
+.dk__tabs span { padding: 0 0 8px; white-space: nowrap; } .dk__tabs span.is-on { color: #111; font-weight: 500; box-shadow: inset 0 -2px 0 #111; }
+.dk__tabs em { font-style: normal; color: #9a9ca1; margin-left: 4px; }
+.dk-tr { display: grid; grid-template-columns: minmax(0, 1fr) 96px 78px; align-items: center; column-gap: 10px; min-height: 50px; border-bottom: 1px solid #f0f0f2; }
+.dk-th { min-height: 30px; font-size: 12px; color: #6e7075; }
+.dk-th > :last-child, .dk-tr > :last-child { text-align: right; }
+.dk-tr .who { display: grid; gap: 2px; min-width: 0; }
+.dk-tr .who b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-tr .who span { color: #55575c; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-tr .who code { color: #55575c; }
+.dk-tr .when { font-size: 12.5px; font-variant-numeric: tabular-nums; color: #2a2c30; white-space: nowrap; }
+.dk-tr .when.is-due { color: #7a3f00; }
+.dk-tr .when.is-none { color: #55575c; }
+.dk-tr.is-sel { position: relative; background: linear-gradient(90deg, #f3f6fe, #fff 75%); }
+.dk-tr.is-sel::before { content: ""; position: absolute; left: -16px; top: 8px; bottom: 8px; width: 2px; background: var(--accent); }
+/* the charge log, laid over the window's lower-left */
+.hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 316px; z-index: 2; }
+.log { background: #fff; color: #1d1d1f; border-radius: 8px; padding: 14px 16px 8px; font: 400 13px/1.35 var(--font-text);
+       box-shadow: 0 0 0 1px rgb(17 17 17 / .08), 0 22px 40px -22px rgb(17 17 17 / .5); }
+.log__head { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 8px; }
+.log__head h5 { margin: 0; font: 500 14px/1.2 var(--font-text); }
+.log__head span { font-size: 12px; color: #6e7075; }
+.log__rows { display: flex; flex-direction: column-reverse; }
+.log__row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 1px; align-items: center; padding: 8px 0; border-top: 1px solid #f0f0f2; transition: opacity .3s var(--ease); }
+.log__row code { color: #1d1d1f; }
+.log__row .amt { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.log__row small { grid-column: 2 / -1; font-size: 12px; color: #6e7075; }
+.log__row--fail .amt { color: #a3271b; font-weight: 400; font-size: 12px; }
+@media (max-width: 1279px) { .dk__body { grid-template-columns: minmax(0, 1fr); } .dk__side { display: none; } .dk__main { min-height: 720px; } .dk-tr--lo { display: none; } }
+@media (max-width: 1023px) { .hero__art > .ly-piece--note { left: var(--s-4); bottom: var(--s-4); width: 290px; } }
+@media (max-width: 639px) {
+  .dk__body { grid-template-columns: minmax(0, 1fr); } .dk__side { display: none; }
+  .dk__sched > div:nth-child(3) { display: none; } .dk__sched { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dk-tr { grid-template-columns: minmax(0, 1fr) 92px; } .dk-tr > :last-child { display: none; }
+  .dk__bar .dk__sep, .dk__bar .dk__ws { display: none; }
+}
+
+/* ---------- 2. plans: the new-plan window and the customer's approval ---------- */
+@media (min-width: 1024px) { #plans .frame--split { --ratio: 0; height: 100%; min-height: 560px; } }
+.w { background: #fff; color: #1d1d1f; border-radius: 8px; font: 400 13px/1.4 var(--font-text);
+     box-shadow: 0 0 0 1px rgb(17 17 17 / .08), 0 24px 48px -28px rgb(17 17 17 / .45); overflow: hidden; }
+.w__bar { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 18px; border-bottom: 1px solid #ececee; font-weight: 500; }
+.w__bar span { font-weight: 400; font-size: 12px; color: #6e7075; }
+.w__body { padding: 16px 18px 18px; display: grid; gap: 12px; }
+.fld { display: grid; gap: 5px; }
+.fld > span { font-size: 12px; font-weight: 500; color: #4a4c51; }
+.fld > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 36px; padding: 0 10px; border: 1px solid #dcdde0; border-radius: 5px; background: #fff; }
+.fld > div.is-focus { border-color: var(--accent); box-shadow: 0 0 0 3px #e3eafc; }
+.fld > div em { font-style: normal; color: #6e7075; font-size: 12px; }
+.fld2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.w__lock { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 6px; background: #f6f6f7; color: #3d3f44; font-size: 12.5px; }
+.w__lock::before { content: ""; flex: none; width: 12px; height: 14px; margin-top: 1px; background: #55575c;
+  clip-path: polygon(15% 40%, 15% 25%, 25% 8%, 50% 0, 75% 8%, 85% 25%, 85% 40%, 100% 40%, 100% 100%, 0 100%, 0 40%, 28% 40%, 28% 27%, 35% 16%, 50% 12%, 65% 16%, 72% 27%, 72% 40%); }
+.w__foot { display: flex; justify-content: flex-start; gap: 8px; padding-top: 4px; }
+.w--cut .w__bar, .w--cut .w__body { padding-right: 58px; }
+.w__btn { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 5px; font-weight: 500; font-size: 12.5px; background: var(--accent); color: #fff; }
+.w__foot small { align-self: center; font-size: 12px; color: #55575c; }
+.w__btn--ghost { background: #fff; color: #1d1d1f; box-shadow: inset 0 0 0 1px #dcdde0; }
+.sign { width: 300px; }
+.sign .w__body { gap: 10px; }
+.sign__cap { display: grid; gap: 2px; padding: 12px; border-radius: 6px; background: #f3f6fe; box-shadow: inset 0 0 0 1px #d8e1fb; }
+.sign__cap small { font-size: 12px; color: #3d4a78; }
+.sign__cap b { font: 500 22px/1.15 var(--font-display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: #111; }
+.sign__rows { display: grid; gap: 6px; font-size: 12.5px; }
+.sign__rows div { display: flex; justify-content: space-between; gap: 12px; } .sign__rows div span:first-child { color: #6e7075; }
+.sign__note { font-size: 12px; color: #6b4a00; }
+.sign .w__btn { width: 100%; justify-content: center; height: 34px; background: var(--accent); }
+.facts-list { display: grid; gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
+.facts-list li { display: flex; gap: var(--s-3); align-items: baseline; padding-bottom: var(--s-3); border-bottom: 1px solid var(--line); }
+.facts-list li b { font-weight: 500; min-width: 7.5em; }
+
+/* ---------- 3. charges: three steps ---------- */
+#charge .panel { --p-h: 340px; }
+#charge .stage, .hero__art > .ly-piece { transform: translateZ(0); }
+.term { width: 100%; background: #111214; color: #e9e9eb; border-radius: 8px; font: 400 12px/1.65 var(--font-mono); box-shadow: 0 0 0 1px rgb(255 255 255 / .06), 0 20px 40px -24px rgb(0 0 0 / .6); overflow: hidden; }
+.term__bar { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-bottom: 1px solid #26272b; color: #9a9ca1; font-family: var(--font-text); font-size: 12px; }
+.term__bar i { width: 9px; height: 9px; border-radius: 50%; background: #3a3b40; }
+.term__body { padding: 10px 12px 12px; display: grid; }
+.term__body > div { white-space: pre; overflow: hidden; text-overflow: ellipsis; transition: opacity .3s var(--ease); }
+.term .p { color: #8fb2ff; } .term .d { color: #8c8e93; } .term .g { color: #7fd39b; } .term .y { color: #f0c674; }
+.chk { width: 100%; }
+.chk .w__body { gap: 0; padding-top: 6px; }
+.chk__row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #f0f0f2; }
+.chk__row span:nth-child(2) { flex: 1; }
+.chk__row code { color: #6e7075; }
+.chk__out { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; font-size: 12.5px; color: #6e7075; }
+.chk__out b { color: #111; font-weight: 500; }
+.xfer { width: 100%; }
+.xfer__leg { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 0; }
+.xfer__leg + .xfer__leg { border-top: 1px dashed #dcdde0; }
+.xfer__av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 500 12px/1 var(--font-text); background: #f0f0f2; color: #3d3f44; }
+.xfer__av--to { background: #e8eefc; color: #1a4be0; }
+.xfer__leg b { display: block; font-weight: 500; }
+.xfer__leg .amt { font-weight: 500; font-variant-numeric: tabular-nums; }
+.xfer__leg .amt.is-minus { color: #55575c; } .xfer__leg .amt.is-plus { color: #136a3c; }
+.xfer__c { margin-top: 6px; display: flex; justify-content: space-between; padding: 9px 10px; border-radius: 5px; background: #f6f6f7; font-size: 12.5px; color: #4a4c51; }
+.xfer__c b { font-weight: 500; color: #111; font-variant-numeric: tabular-nums; }
+
+/* ---------- 4. rules, on the dark band ---------- */
+.rules { list-style: none; margin: 0; padding: 0; }
+.rules li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-5); row-gap: var(--s-1); padding: var(--s-4) 0; border-bottom: 1px solid var(--line); }
+.rules li:first-child { padding-top: 0; }
+@media (min-width: 1024px) { .rules li { padding: var(--s-3) 0; } }
+.rules h3 { font: 500 var(--t-card)/1.3 var(--font-text); letter-spacing: 0; margin: 0; }
+.rules p { margin: 0; grid-column: 1; max-width: 52ch; }
+.rules code { grid-column: 2; grid-row: 1 / span 2; align-self: start; text-align: right; font: 400 13px/1.6 var(--font-mono); color: var(--muted); white-space: nowrap; }
+.rules code { color: var(--ink); }
+.rules code em { font-style: normal; font-weight: 500; }
+@media (max-width: 639px) { .rules code { grid-column: 1; grid-row: auto; text-align: left; white-space: normal; } }
+.pd { background: #1b1c1f; color: #ececee; border-radius: 8px; font: 400 13px/1.4 var(--font-text); box-shadow: 0 0 0 1px rgb(255 255 255 / .09); overflow: hidden; }
+.pd__head { display: grid; gap: 10px; padding: 18px 20px 16px; background: #222327; }
+.pd__head > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pd__head h4 { margin: 0; font: 500 17px/1.2 var(--font-display); letter-spacing: -0.01em; color: #fff; }
+.pd__head small { color: #a3a5aa; font-size: 12px; }
+.pd .st--due { background: #3a2a12; color: #ffcf87; } .pd .st--due::before { background: #ffb547; }
+.pd__meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.pd__meta span { display: grid; gap: 2px; font-size: 12px; color: #a3a5aa; }
+.pd__meta b { font: 500 14px/1.3 var(--font-text); color: #fff; font-variant-numeric: tabular-nums; }
+.pd__tl { padding: 6px 20px 14px; }
+.pd__ev { display: grid; grid-template-columns: 76px 18px minmax(0, 1fr); column-gap: 12px; padding: 11px 0; border-bottom: 1px solid #26272b; align-items: start; }
+.pd__ev:last-child { border-bottom: 0; }
+.pd__ev time { font-size: 12px; color: #a3a5aa; font-variant-numeric: tabular-nums; padding-top: 1px; }
+.pd__ev b { font-weight: 500; color: #fff; display: block; }
+.pd__ev span { font-size: 12.5px; color: #b9bbc0; }
+.pd__ev code { color: #ffcf87; }
+.pd .ok { background: #173a26; color: #7fd39b; } .pd .no { background: #3d1c18; color: #ff9b8f; }
+.pd .wait { flex: none; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #6e7075; position: relative; }
+.pd .wait::after { content: ""; position: absolute; left: 8px; top: 4px; width: 4px; height: 5px; border: solid #a3a5aa; border-width: 0 0 1.5px 1.5px; }
+
+/* ---------- 5. evidence table ---------- */
+.ev { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ev th { text-align: left; font: 500 var(--t-label)/1.4 var(--font-text); color: var(--muted); padding: 0 var(--s-4) var(--s-3) 0; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+.ev td { padding: var(--s-4) var(--s-4) var(--s-4) 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ev td:last-child, .ev th:last-child { padding-right: 0; text-align: right; }
+.ev .step { font-family: var(--font-mono); font-size: 14px; white-space: nowrap; }
+.ev .by { color: var(--muted); font-size: var(--t-small); white-space: nowrap; }
+.ev .by code, .ev a code { font-family: var(--font-mono); font-size: 13px; }
+.ev .res { display: flex; gap: var(--s-2); align-items: flex-start; }
+.ev .res .ok, .ev .res .no { margin-top: 3px; }
+.ev .res code { font-size: 13px; }
+.ev tr.is-rej td { background: color-mix(in oklab, #a3271b 4%, transparent); }
+.ev a { white-space: nowrap; }
+.ev__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); margin-bottom: var(--s-5); }
+.ev__contract { display: inline-flex; align-items: center; gap: var(--s-3); font-size: var(--t-small); }
+.ev__contract code { font-family: var(--font-mono); font-size: 13px; }
+.ev__foot { margin-top: var(--s-5); font-size: var(--t-small); }
+@media (max-width: 1023px) { .ev .col-ledger { display: none; } }
+@media (max-width: 639px) {
+  .ev thead { display: none; }
+  .ev, .ev tbody, .ev tr, .ev td { display: block; width: 100%; }
+  .ev tr { padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
+  .ev td { border: 0; padding: 2px 0; text-align: left !important; }
+  .ev td.by { display: none; }
+}
+
+/* ---------- 6. statement facts ---------- */
+.st-facts { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); row-gap: var(--s-4); margin: var(--s-6) 0 0; }
+.st-facts > div { grid-column: auto / span 4; display: grid; gap: var(--s-1); }
+.st-facts dt { font-size: var(--t-small); color: var(--muted); }
+.st-facts dd { margin: 0; font-weight: 500; }
+@media (max-width: 639px) { .st-facts > div { grid-column: 1 / -1; } }
+
+/* ---------- 7. developers: the code window ---------- */
+@media (min-width: 1024px) { #developers .frame--split { --ratio: 0; height: 100%; min-height: 520px; } }
+/* the tablet: these sections take two screens; the soft grounds keep the system's screen as their least */
+@media (min-width: 1024px) and (max-width: 1279px) { #charge { --h: 2; } }
+@media (min-width: 640px) and (max-width: 1023px) {
+  #charge { --h: 2; }
+  .pd__meta, .pd__ev--opt { display: none; }
+  .rules li { padding: var(--s-3) 0; }
+}
+@media (max-width: 1023px) {
+  .grid.fill > .frame--split.frame--fill { flex: none; }
+  .sign { display: none; }
+}
+@media (max-width: 639px) {
+  #charge, #rules { --hm: 2; }
+  #charge .panel { --p-h: 260px; }
+  .fld--payout, .fld--name, #plans .w__foot, .dev-icons { display: none; }
+  #plans .facts-list li b { min-width: 6em; }
+  #plans .frame--split, #developers .frame--split { --ratio: 85%; }
+}
+@media (max-width: 1023px) {
+  main > #plans > .wrap > .grid.fill, main > #developers > .wrap > .grid.fill { flex: 1 0 auto; }
+}
+@media (max-width: 1279px) { #evidence, #faq { --g-screen: 100svh; } }
+@media (max-width: 639px) { #faq { --g-screen: 100lvh; } #evidence { --g-screen: 200lvh; align-content: start; } }
+.ed { background: #111214; color: #e4e4e7; border-radius: 8px; font: 400 13px/1.7 var(--font-mono); box-shadow: 0 0 0 1px rgb(255 255 255 / .06), 0 24px 48px -26px rgb(0 0 0 / .55); overflow: hidden; }
+.ed__tabs { display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 10px; border-bottom: 1px solid #26272b; font: 400 12.5px/1 var(--font-text); color: #9a9ca1; }
+.ed__tabs span { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 5px; }
+.ed__tabs span.is-on { background: #1e1f23; color: #fff; }
+.ed__tabs img { width: 14px; height: 14px; }
+.ed pre { margin: 0; padding: 14px 58px 18px 0; overflow: hidden; white-space: normal; }
+.ed pre code { font: inherit; }
+.ed .ln { display: block; padding-left: 52px; position: relative; white-space: pre; }
+.ed .ln::before { content: attr(data-n); position: absolute; left: 0; width: 36px; text-align: right; color: #4d4f55; }
+.ed .tk-k { color: #ff8f73; } .ed .tk-s { color: #9fd08a; } .ed .tk-f { color: #8fb2ff; } .ed .tk-c { color: #6f7177; } .ed .tk-n { color: #f0c674; }
+@media (max-width: 1279px) { .ed .ln--xl { display: none; } }
+@media (max-width: 639px) { .ed { font-size: 11.5px; } .ed .ln--sm { display: none; } .ed .ln { padding-left: 40px; } .ed .ln::before { width: 26px; } .ed pre { padding-right: 52px; } }
+.ed .ln.is-mark { background: rgb(143 178 255 / .08); box-shadow: inset 2px 0 0 #8fb2ff; }
+.dev-icons { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-6); }
+
+/* ---------- 8. faq ---------- */
+#faq .faq { margin-top: 0; }
+</style>
+<!-- merged from concept A: the subscribe window and the subscriptions app -->
+<style>
+  /* ---------- shared: the product's own UI, drawn on the page's tokens */
+  .ui { --ui-font: var(--font-text); --ui-mono: var(--font-mono); --ui-radius: 8px; }
+  .addr { font-family: var(--font-mono); font-size: 12px; line-height: 18px; letter-spacing: 0; word-spacing: -.1em; color: var(--u-text-2, inherit); }
+  number-flow { font-variant-numeric: tabular-nums; --number-flow-char-height: 1em; }
+  .mini { display: grid; gap: 2px; width: 220px; padding: 12px 14px; background: var(--u-bg); border: 1px solid var(--u-border); border-radius: 8px; box-shadow: var(--u-shadow-sm); }
+  .mini__k { font-size: 12px; color: var(--u-muted); }
+  .mini__v { font-size: 16px; font-weight: 500; }
+
+  /* ---------- 1. the subscribe window in the hero */
+  .sub { --fx-bg: #ffffff; --fx-surface: #f4f4f3; --fx-ink: #0a0a0a; --fx-muted: #6a6a6a; container: sub / inline-size; background: var(--u-bg); border: 1px solid var(--u-border); border-radius: 10px; box-shadow: var(--u-shadow); overflow: hidden; color: var(--u-ink); text-align: left; }
+  .sub__bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px 0 16px; border-bottom: 1px solid var(--u-line); background: var(--u-fill); font-size: 13px; color: var(--u-muted); }
+  .sub__brand { display: inline-flex; align-items: center; gap: 8px; color: var(--u-ink); font-weight: 500; }
+  .sub__brand .mark { width: 14px; height: 14px; }
+  .sub__bar i.sep { font-style: normal; color: var(--u-soft); }
+  .sub__net { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--u-line-2); color: var(--u-text-2); font-weight: 500; }
+  .sub__net::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #c98a1a; }
+  .sub__body { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  .sub__plan { padding: 18px 22px 20px; display: grid; align-content: start; gap: 2px; }
+  .sub__k { margin: 0; font-size: 12px; line-height: 16px; color: var(--u-muted); }
+  .sub__name { margin: 2px 0 0; font-size: 20px; line-height: 26px; font-weight: 500; letter-spacing: -.01em; }
+  .sub__price { margin: 0 0 10px; font-size: 14px; line-height: 20px; color: var(--u-muted); }
+  .sub__price b { font-weight: 500; color: var(--u-ink); }
+  .sub__rows { margin: 0; display: grid; border-top: 1px solid var(--u-line); }
+  .sub__rows > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; border-bottom: 1px solid var(--u-line); font-size: 13px; }
+  .sub__rows dt { color: var(--u-muted); }
+  .sub__rows dd { margin: 0; text-align: right; font-weight: 500; }
+  .sub__rows .sub__addr { display: grid; justify-content: stretch; gap: 2px; padding: 8px 0 0; border-bottom: 0; }
+  .sub__rows .sub__addr dd { text-align: left; font-weight: 400; }
+  .stepper { display: inline-flex; align-items: center; gap: 4px; }
+  .stepper button { width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: var(--u-fill-2); color: var(--u-ink); cursor: pointer; transition: background-color 150ms var(--u-ease); }
+  .stepper button:hover { background: var(--u-fill-3); }
+  .stepper button:disabled { opacity: .4; cursor: default; }
+  .stepper button svg { width: 12px; height: 12px; }
+  .stepper output { min-width: 36px; text-align: center; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .sub__cap { padding: 18px 22px 20px; border-left: 1px solid var(--u-line); background: color-mix(in oklab, var(--p-accent) 4%, var(--u-bg)); display: grid; align-content: start; }
+  .sub__capv { margin: 4px 0 0; display: flex; align-items: baseline; gap: 8px; font-family: var(--font-display); font-size: 44px; line-height: 48px; font-weight: 500; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .sub__capv small { font-family: var(--font-text); font-size: 15px; letter-spacing: 0; color: var(--u-muted); font-weight: 500; }
+  .sub__math { margin: 2px 0 12px; font-size: 13px; line-height: 18px; color: var(--u-muted); font-variant-numeric: tabular-nums; }
+  .meter { display: flex; gap: 3px; height: 6px; margin-bottom: 16px; }
+  .meter i { flex: 1 1 0; border-radius: 2px; background: color-mix(in oklab, var(--u-ink) 12%, var(--u-bg)); }
+  .meter i.is-paid { background: var(--p-accent); }
+  .meter.is-long i { border-radius: 3px; }
+  .hold { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--u-ink); color: var(--u-bg); font: 500 15px/1 var(--font-text); cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+  .hold__fill { position: absolute; inset: 0; z-index: -1; background: var(--p-accent); transform: scaleX(0); transform-origin: 0 50%; }
+  .hold.is-back .hold__fill { transition: transform 220ms var(--u-ease); }
+  .hold svg { width: 16px; height: 16px; }
+  .hold.is-done { background: var(--p-accent); cursor: default; }
+  .hold:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
+  .sub__note { margin: 10px 0 0; font-size: 12.5px; line-height: 18px; color: var(--u-muted); }
+  .sub__note b { color: var(--u-ink); font-weight: 500; }
+  .sub__again { margin-top: 6px; justify-self: start; padding: 0; border: 0; background: none; font: 500 12.5px/18px var(--font-text); color: var(--u-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  @container sub (max-width: 600px) {
+    .sub__body { grid-template-columns: minmax(0, 1fr); }
+    .sub__plan { padding: 14px 16px 6px; }
+    .sub__name { font-size: 17px; line-height: 22px; }
+    .sub__price { margin-bottom: 6px; }
+    .sub__rows > div:not(.sub__periods) { display: none; }
+    .sub__rows { border-top: 0; }
+    .sub__rows > .sub__periods { border-bottom: 0; min-height: 32px; }
+    .sub__cap { border-left: 0; border-top: 1px solid var(--u-line); padding: 12px 16px 16px; }
+    .sub__capv { font-size: 34px; line-height: 38px; }
+    .sub__math { margin-bottom: 10px; }
+    .sub__bar .sub__crumb { display: none; }
+    .sub__plan > .sub__k, .sub__more, .meter { display: none; }
+    .sub__name { margin: 0; }
+    .sub__capv { margin: 2px 0 0; }
+    .hold { height: 42px; }
+  }
+
+  /* ---------- 2. the subscriptions app (app-frame) */
+  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); overflow: hidden; }
+  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+  .app .ui-win__body { grid-template-columns: 136px minmax(0, 1fr); }
+  .app .ui-win__cols, .app .ui-win__row { grid-template-columns: 24px minmax(0, 1fr) 84px 52px; }
+  .app .ui-win__cols span:first-child { grid-column: 1 / 3; }
+  .app .ui-win__row { height: 56px; }
+  .app .ui-win__row > .ui-win__name { display: grid; min-width: 0; }
+  .app .ui-win__row.is-sel { background: color-mix(in oklab, var(--p-accent) 7%, var(--u-bg)); box-shadow: inset 2px 0 0 var(--p-accent); }
+  .app .ui-win__age { font-variant-numeric: tabular-nums; }
+  .app .ui-win__st.is-active { color: var(--u-ink); }
+  .app .ui-win__st.is-active::before { background: var(--p-accent); opacity: 1; }
+  .app .ui-win__st.is-due { color: #8a4b00; box-shadow: inset 0 0 0 1px color-mix(in oklab, #c98a1a 40%, transparent); background: color-mix(in oklab, #c98a1a 9%, var(--u-bg)); }
+  .app .ui-win__st.is-due::before { background: #c98a1a; opacity: 1; }
+  .subd { container: subd / inline-size; display: grid; align-content: start; }
+  .subd__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 24px 18px; }
+  .subd__title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 20px; line-height: 26px; font-weight: 500; letter-spacing: -.01em; }
+  .subd__meta { margin: 4px 0 0; font-size: 13px; line-height: 18px; color: var(--u-muted); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12.5px; font-weight: 500; box-shadow: inset 0 0 0 1px var(--u-line-2); color: var(--u-ink); white-space: nowrap; }
+  .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--p-accent); }
+  .chip.is-off { color: var(--u-muted); }
+  .chip.is-off::before { background: var(--u-soft); }
+  .btn-ui { flex: none; height: 36px; padding: 0 14px; border-radius: 7px; border: 0; background: var(--u-bg); box-shadow: inset 0 0 0 1px var(--u-line-2), 0 1px 2px rgb(0 0 0 / .06); font: 500 13.5px/1 var(--font-text); color: #9b2c1f; cursor: pointer; transition: background-color 150ms var(--u-ease), transform 90ms var(--u-ease); }
+  .btn-ui:hover { background: color-mix(in oklab, #9b2c1f 6%, var(--u-bg)); }
+  .btn-ui:active { transform: translateY(1px) scale(.985); }
+  .btn-ui:disabled { color: var(--u-muted); cursor: default; background: var(--u-fill); box-shadow: inset 0 0 0 1px var(--u-line); transform: none; }
+  .btn-ui:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
+  .subd__stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--u-line); }
+  .subd__stats > div { padding: 14px 24px 16px; display: grid; gap: 4px; }
+  .subd__stats > div + div { border-left: 1px solid var(--u-line); }
+  .subd__stats span { font-size: 12.5px; line-height: 16px; color: var(--u-muted); }
+  .subd__stats b { font-size: 18px; line-height: 24px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .subd__stats b small { font-size: 13px; color: var(--u-muted); font-weight: 500; letter-spacing: 0; }
+  .subd__block { padding: 18px 24px 0; }
+  .subd__label { display: flex; justify-content: space-between; margin: 0 0 10px; font-size: 12.5px; line-height: 16px; color: var(--u-muted); }
+  .subd__label b { color: var(--u-ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .periods { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+  .periods i { display: grid; place-items: center; height: 30px; border-radius: 5px; font: 500 12px/1 var(--font-mono); font-style: normal; color: var(--u-muted); background: var(--u-fill); box-shadow: inset 0 0 0 1px var(--u-line); }
+  .periods i.is-paid { background: var(--u-ink); color: var(--u-bg); box-shadow: none; }
+  .periods i.is-next { background: var(--u-bg); color: var(--u-ink); box-shadow: inset 0 0 0 1.5px var(--u-ink); }
+  .periods i.is-void { background: repeating-linear-gradient(135deg, var(--u-fill) 0 4px, var(--u-bg) 4px 8px); color: var(--u-soft); }
+  .bar { height: 8px; border-radius: 4px; background: var(--u-fill-2); overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 100%; background: var(--p-accent); transform-origin: 0 50%; transform: scaleX(var(--k, 1)); transition: transform 700ms cubic-bezier(.22, 1, .36, 1); }
+  .acts { margin: 18px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--u-line); }
+  .acts li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto auto; align-items: center; gap: 16px; min-height: 46px; padding: 0 24px; border-bottom: 1px solid var(--u-line); font-size: 13px; line-height: 18px; }
+  .acts time { color: var(--u-muted); font-variant-numeric: tabular-nums; }
+  .acts .who { color: var(--u-muted); }
+  .acts .amt { min-width: 84px; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .acts .err { font-family: var(--font-mono); font-size: 12px; color: #9b2c1f; }
+  .acts li.is-new { background: color-mix(in oklab, var(--p-accent) 6%, var(--u-bg)); }
+  .subd__again { display: none; margin-left: 8px; padding: 0; border: 0; background: none; font: 500 13px/36px var(--font-text); color: var(--u-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .subd.is-cancelled .subd__again { display: inline; }
+  @container subd (max-width: 600px) {
+    .subd__head { padding: 16px 16px 14px; flex-wrap: wrap; }
+    .subd__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .subd__stats > div { padding: 12px 16px; }
+    .subd__stats > div:nth-child(3) { border-left: 0; border-top: 1px solid var(--u-line); }
+    .subd__stats > div:nth-child(4) { border-top: 1px solid var(--u-line); }
+    .subd__block { padding: 14px 16px 0; }
+    .periods i { height: 26px; font-size: 11px; }
+    .acts li { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 16px; }
+    .acts time, .acts .who { display: none; }
+  }
+  @media (max-width: 1023px) {
+    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .app > .app__pane--list { max-height: 252px; }
+    .app > .app__pane--list::after { display: none; }
+    .app .ui-win__side { display: none; }
+    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+  }
+  @media (max-width: 639px) {
+    .app.ui { grid-template-rows: minmax(0, 1fr); }
+    .app > .app__pane--list { display: none; }
+    .app > .app__pane + .app__pane { border-top: 0; }
+  }
+
+  /* merged: the subscribe window sits in a section frame, not the hero */
+  #subscribe .sub { box-shadow: 0 1px 2px rgba(17,17,17,.06), 0 24px 48px -24px rgba(17,17,17,.22); border: 1px solid var(--line); background: #fff; }
+  #subscribe .sub__frame { --ratio: 36%; margin-top: var(--s-7); border-color: transparent; background: radial-gradient(110% 120% at 15% 0%, var(--ground-surface), var(--ground-bg) 70%); }
+  @media (max-width: 639px) { #subscriptions .app.ui { flex: none; height: auto; min-height: 0; } #subscriptions .app > .app__pane { overflow: visible; } #subscriptions .app > .app__pane::after { display: none; } }
+  #subscribe .sub__frame > .sub { width: 100%; max-width: 880px; }
+  @media (max-width: 1023px) { #subscribe .sub__frame { --ratio: 0px; } }
+  @media (min-width: 640px) and (max-width: 1023px) { #subscribe .sub__frame { flex: 1 0 auto; } }
+  @media (max-width: 639px) { #subscribe .sub__frame { margin-top: var(--s-5); padding: 16px 12px; } }
+  @media (max-width: 639px) {
+    .acts { display: none; }
+    .btn-ui { height: 44px; }
+    .sub__note { display: none; }
+  }
+  @media (max-width: 1023px) { .app .ui-win__row.is-sel { background: none; box-shadow: inset 2px 0 0 var(--p-accent); } }
+</style>
+</head>
+<body>
+<!-- type: software (site-kind software)
+     deal: hero collage (split, triptych, centred re-dealt: C holds split, triptych is for many outputs, A holds centred),
+     nav nav-cards re-dealt to nav-centre (no photographs), close close-type, footer footer-dark, rhythm dark-band,
+     buttons tonal, mark stack, lit ground sage, palette white-link-blue, type host, radius sharp,
+     grounds: evidence bg-halo, faq bg-band, effect grain-gradient in the plans [data-visual] frame (baked still)
+     moments: iris-opens (#rules, the dark band), letters-assemble (#statement) -->
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>Standing</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#plans">Plans</a></div>
+      <div class="nav__item"><a class="nav__link" href="#subscribe">Customers</a></div>
+      <div class="nav__item"><a class="nav__link" href="#rules">Rules</a></div>
+      <div class="nav__item"><a class="nav__link" href="#evidence">Testnet</a></div>
+      <div class="nav__item"><a class="nav__link" href="#developers">TypeScript</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="#plans">Create a plan</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- 1. HERO (collage): the merchant's desk on the lit ground, the charge log over its lower-left -->
+  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <h1 id="hero-h">Recurring USDC billing for online merchants</h1>
+        <p class="hero__lead">Publish a plan once; your customer approves it from their own wallet. Each period, one charge moves the price straight to your payout address.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="#plans">Create a plan<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="#evidence">See it on testnet</a>
+        </div>
+        <p class="hero__proof">Live on Stellar testnet since 16 December 2026. Open source under MIT.</p>
+      </div>
+      <div class="hero__art span-6 start-7" data-ui-pause-host role="img" aria-label="The Standing merchant desk for an example store: four plans in the side bar, subscriptions with their status (active, past due, cancelled) and next charge date, and a charge log whose two newest rows are the real testnet charges of the demo subscription.">
+        <div class="ly-piece ly-piece--main dk" data-ui="" aria-hidden="true">
+          <div class="dk__bar">
+            <span class="dk__brand"><span class="mark" data-mark="stack"></span>Standing</span>
+            <span class="dk__sep">/</span><span class="dk__ws">Example store</span>
+            <span class="dk__env">Testnet</span>
+          </div>
+          <div class="dk__body">
+            <div class="dk__side">
+              <span><i></i>Overview</span>
+              <span class="is-on"><i></i>Subscriptions</span>
+              <span><i></i>Charges</span>
+              <span><i></i>Payouts</span>
+              <p class="dk__label">Plans</p>
+              <div class="dk__plan"><b>Pro plan</b><small>5.00 USDC / mo</small></div>
+              <div class="dk__plan"><b>Team plan</b><small>24.00 USDC / mo</small></div>
+              <div class="dk__plan"><b>Newsletter</b><small>3.00 USDC / mo</small></div>
+              <div class="dk__plan is-real"><b>Demo plan</b><small>1 XLM / min</small></div>
+            </div>
+            <div class="dk__main">
+              <div class="dk__head">
+                <div><h4>Subscriptions</h4><p>Payout to <code>GDRO…M55B</code></p></div>
+                <span class="dk__btn">New plan</span>
+              </div>
+              <div class="dk__sched">
+                <div><small>Due in 7 days</small><b>4 charges</b></div>
+                <div><small>Expected</small><b>37.00 USDC</b></div>
+                <div><small>Retry window</small><b>1</b></div>
+              </div>
+              <div class="dk__tabs"><span class="is-on">All<em>8</em></span><span>Active<em>5</em></span><span>Past due<em>1</em></span><span>Cancelled<em>2</em></span></div>
+              <div class="dk-tr dk-th"><span>Subscription</span><span>Status</span><span>Next charge</span></div>
+              <div class="dk-tr is-sel"><span class="who"><b>#1 Demo plan: 1 XLM / minute</b><span><code>GDGC…XQXR</code> · 2 of 3 periods paid</span></span><span><span class="st st--off">Cancelled</span></span><span class="when is-none">None</span></div>
+              <div class="dk-tr"><span class="who"><b>#47 Team plan</b><span><code>GDL2…8KZT</code> · period 4 of 12</span></span><span><span class="st st--due">Past due</span></span><span class="when is-due">Retry 17 Dec</span></div>
+              <div class="dk-tr"><span class="who"><b>#52 Pro plan</b><span><code>GBX7…Q4MA</code> · period 2 of 12</span></span><span><span class="st st--active">Active</span></span><span class="when">17 Dec</span></div>
+              <div class="dk-tr"><span class="who"><b>#50 Newsletter</b><span><code>GA9F…2HCE</code> · period 6 of 12</span></span><span><span class="st st--active">Active</span></span><span class="when">18 Dec</span></div>
+              <div class="dk-tr"><span class="who"><b>#49 Pro plan</b><span><code>GCQ4…N7RV</code> · period 3 of 6</span></span><span><span class="st st--active">Active</span></span><span class="when">21 Dec</span></div>
+              <div class="dk-tr dk-tr--lo"><span class="who"><b>#44 Pro plan</b><span><code>GB3K…X1WD</code> · period 9 of 12</span></span><span><span class="st st--active">Active</span></span><span class="when">2 Jan</span></div>
+              <div class="dk-tr dk-tr--lo"><span class="who"><b>#41 Newsletter</b><span><code>GAZE…7LPK</code> · period 11 of 12</span></span><span><span class="st st--active">Active</span></span><span class="when">4 Jan</span></div>
+              <div class="dk-tr dk-tr--lo"><span class="who"><b>#38 Pro plan</b><span><code>GCWM…E2YH</code> · 5 periods paid</span></span><span><span class="st st--off">Cancelled</span></span><span class="when is-none">None</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="ly-piece ly-piece--note log" data-ui="" aria-hidden="true" data-ly-steps="700">
+          <div class="log__head"><h5>Charge log</h5><span>Latest 3</span></div>
+          <div class="log__rows">
+          <div class="log__row" data-step><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span><code>e9bf3ef8…7cb2</code><span class="amt">1 XLM</span><small>#1, period 1, paid at subscribe</small></div>
+            <div class="log__row" data-step><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span><code>b48cf561…6175</code><span class="amt">1 XLM</span><small>#1, period 2, sent by a third party</small></div>
+            <div class="log__row log__row--fail" data-step><span class="no"><svg viewBox="0 0 12 12"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5"/></svg></span><code>7d0e4a91…c35f</code><span class="amt">Balance low</span><small>#47, period 4, marked past due</small></div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 2. PLANS (split-text-left): the page's one [data-visual] frame, holding the effect -->
+  <section class="section" id="plans" aria-labelledby="plans-h">
+    <div class="wrap">
+      <div class="grid fill">
+        <div class="span-5">
+          <div class="section-head">
+            <h2 id="plans-h">A plan is fixed once you publish it</h2>
+            <p>Set the amount, the token, the period and a name. Your customer sees the cap before signing: the price times the periods they approve.</p>
+          </div>
+          <ul class="facts-list">
+            <li><b>Tokens</b><span>USDC or any Stellar asset contract</span></li>
+            <li><b>Periods</b><span>From one minute to 400 days</span></li>
+            <li><b>New price</b><span>A new plan, which customers join themselves</span></li>
+          </ul>
+        </div>
+        <div class="frame frame--split frame--fill span-6 start-7" data-visual data-fx="grain-gradient" data-fx-seed="23"
+             data-fx-palette='{"bg":"#cdd6c6","surface":"#dce3d6","ink":"#262d24","muted":"#55604f","accent":"#5f7fd0"}'
+             data-fx-params='{"speed":0,"grainMotion":0,"calm":0.2,"calmX":0.4,"calmY":0.4,"tint":0.45,"contrast":0.55}' style="--calm-k:0%"
+             role="img" aria-label="The New plan form filled in for a Pro plan at 5.00 USDC a month, with the lock note: amount, token and period cannot change once published.">
+          <div class="stage" aria-hidden="true">
+            <div class="at-corner to-edge" style="--ax:48px;--ay:48px;right:-40px">
+              <div class="w w--cut" data-ui="">
+                <div class="w__bar">New plan<span>Example store</span></div>
+                <div class="w__body">
+                  <label class="fld fld--name"><span>Name</span><div>Pro plan</div></label>
+                  <div class="fld2">
+                    <label class="fld"><span>Price per period</span><div class="is-focus"><b class="num">5.00</b><em>USDC</em></div></label>
+                    <label class="fld"><span>Period</span><div>1 month<em>30 days</em></div></label>
+                  </div>
+                  <label class="fld fld--payout"><span>Payout address</span><div><code>GDRO5KTV…IFOHM55B</code><em>Your account</em></div></label>
+                  <p class="w__lock">Amount, token and period are locked once published. To change the price, publish a new plan.</p>
+                  <div class="w__foot"><span class="w__btn">Publish plan</span><small>Saved as a draft</small></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MERGED (concept A): the customer's side of a plan: the cap, set by the periods they authorise, then one signature -->
+  <section class="section" id="subscribe" aria-labelledby="subscribe-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="subscribe-h">Your customer signs a cap they can read</h2>
+        <p class="span-6 start-7 t-lead">They choose how many periods to authorise, at most 120, and see the most they can ever be charged. One signature in their own wallet approves that cap and pays period 1. Today this runs on Stellar testnet, and the contract is not audited.</p>
+      </div>
+      <div class="frame sub__frame" data-visual>
+        <div class="ui ui-sub sub" id="sub" role="group" aria-label="Subscribe screen: Pro plan, 5.00 USDC a month">
+          <div class="sub__bar">
+            <span class="sub__brand"><span class="mark" data-mark="stack" aria-hidden="true"></span>Standing</span>
+            <i class="sep" aria-hidden="true">/</i><span class="sub__crumb">Subscribe</span>
+            <span class="ui-spacer"></span>
+            <span class="sub__net">Stellar testnet</span>
+          </div>
+          <div class="sub__body">
+            <div class="sub__plan">
+              <p class="sub__k">Plan</p>
+              <p class="sub__name">Pro plan</p>
+              <p class="sub__price"><b class="num">5.00 USDC</b> a month, fixed<span class="sub__more"> · one charge a month at most</span></p>
+              <dl class="sub__rows">
+                <div class="sub__periods"><dt id="per-l">Periods you authorise</dt><dd>
+                  <span class="stepper">
+                    <button type="button" data-step="-1" aria-label="One period fewer"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                    <output data-n aria-labelledby="per-l" aria-live="polite">12</output>
+                    <button type="button" data-step="1" aria-label="One period more"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7M6 2.5v7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                  </span></dd></div>
+                <div><dt>Paid when you sign</dt><dd class="num">5.00 USDC, period 1</dd></div>
+                <div class="sub__addr"><dt>Allowance approved to contract</dt><dd class="addr">CC3G LBPG 34VB OKME LRBJ VLSS GBGG P52K YUJX FQPE ADAK XKSD URE5 LHLC</dd></div>
+              </dl>
+            </div>
+            <div class="sub__cap">
+              <p class="sub__k">Most you can ever be charged</p>
+              <p class="sub__capv"><span data-cap>60.00</span><small>USDC</small></p>
+              <p class="sub__math">5.00 USDC × <span data-n2>12</span> periods</p>
+              <div class="meter" data-meter aria-hidden="true"></div>
+              <button class="hold" type="button" data-hold aria-describedby="sub-note"><span class="hold__fill" aria-hidden="true"></span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg><span data-hold-label>Hold to sign and subscribe</span></button>
+              <p class="sub__note" id="sub-note" data-note aria-live="polite">One signature in your wallet approves the cap and pays period 1. Testnet only; the contract is unaudited.</p>
+              <button class="sub__again" type="button" data-again hidden>Start again</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MERGED (concept A): the subscriber's list, with a working Cancel -->
+  <section class="section" id="subscriptions" aria-labelledby="subs-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="subs-h">Your customers cancel from their own list</h2>
+        <p class="span-6 start-7 t-lead">Each row is a subscription their wallet signed: what has been paid, when the next charge may come and how much allowance is left. Cancel sets the allowance to 0 in one transaction, and the next charge fails with #4. Try it on the Pro plan.</p>
+      </div>
+      <div class="ui ui-app app fill" role="group" aria-label="A subscriber's subscriptions: the list, and the Pro plan open with its paid periods, next charge and a Cancel button">
+        <div class="app__pane app__pane--list">
+          <div class="ui ui-panel ui-win" data-ui="window" data-ui-still aria-hidden="true">
+            <div class="ui-win__bar">
+              <span class="ui-win__crumb"><span class="mark" data-mark="stack" style="width:14px;height:14px"></span>Standing <i>/</i> <b>Subscriptions</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Search plans</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side">
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="m5.6 8.2 1.7 1.7 3.2-3.4"/></svg>Active<em>6</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.5M8 10.8v.2"/></svg>Past due<em>1</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="m5.8 5.8 4.4 4.4"/></svg>Cancelled<em>2</em></span>
+                <span class="ui-win__label">Wallet</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>USDC</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>XLM</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols"><span>Plan</span><span>Status</span><span>Next</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row is-sel"><span class="ui-avatar" data-tone="3">P</span><span class="ui-win__name"><span class="ui-win__who">Pro plan</span><span class="ui-win__sub">5.00 USDC a month · 2 of 12</span></span><span class="ui-win__st is-active" data-sel-st>Active</span><span class="ui-win__age" data-sel-next>16 Feb</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="1">W</span><span class="ui-win__name"><span class="ui-win__who">Weekly letter</span><span class="ui-win__sub">1.50 USDC a week · 7 of 52</span></span><span class="ui-win__st is-active">Active</span><span class="ui-win__age">21 Jan</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="4">A</span><span class="ui-win__name"><span class="ui-win__who">API, 50k calls</span><span class="ui-win__sub">24.00 USDC a month · 3 of 6</span></span><span class="ui-win__st is-due">Past due</span><span class="ui-win__age">Retry</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="2">T</span><span class="ui-win__name"><span class="ui-win__who">Team seat</span><span class="ui-win__sub">12.00 USDC a month · 1 of 12</span></span><span class="ui-win__st is-active">Active</span><span class="ui-win__age">02 Feb</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="5">C</span><span class="ui-win__name"><span class="ui-win__who">Community</span><span class="ui-win__sub">6.00 USDC a month · 9 of 12</span></span><span class="ui-win__st is-active">Active</span><span class="ui-win__age">09 Jan</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="3">B</span><span class="ui-win__name"><span class="ui-win__who">Backups, 1 TB</span><span class="ui-win__sub">4.50 USDC a month · 4 of 24</span></span><span class="ui-win__st is-active">Active</span><span class="ui-win__age">28 Jan</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="1">F</span><span class="ui-win__name"><span class="ui-win__who">Font licence</span><span class="ui-win__sub">8.00 USDC a month · 12 of 12</span></span><span class="ui-win__st is-active">Active</span><span class="ui-win__age">Last</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="4">D</span><span class="ui-win__name"><span class="ui-win__who">Data feed</span><span class="ui-win__sub">30.00 USDC a month · 2 of 3</span></span><span class="ui-win__st is-done">Cancelled</span><span class="ui-win__age">None</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="2">S</span><span class="ui-win__name"><span class="ui-win__who">Study notes</span><span class="ui-win__sub">2.00 USDC a week · 5 of 10</span></span><span class="ui-win__st is-done">Cancelled</span><span class="ui-win__age">None</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open">
+          <div class="subd" data-subd>
+            <div class="subd__head">
+              <div>
+                <p class="subd__title">Pro plan <span class="chip" data-chip>Active</span></p>
+                <p class="subd__meta">5.00 USDC a month, fixed · 12 periods authorised · started 16 Dec 2026</p>
+              </div>
+              <div>
+                <button class="btn-ui" type="button" data-cancel>Cancel subscription</button>
+                <button class="subd__again" type="button" data-reset>Reset</button>
+              </div>
+            </div>
+            <div class="subd__stats">
+              <div><span>Paid</span><b class="num">2 <small>of 12 periods</small></b></div>
+              <div><span>Next charge</span><b class="num" data-next>16 Feb 2027</b></div>
+              <div><span>Allowance left</span><b class="num"><span data-allow>50.00</span> <small>USDC</small></b></div>
+              <div><span>Cap</span><b class="num">60.00 <small>USDC</small></b></div>
+            </div>
+            <div class="subd__block">
+              <p class="subd__label"><span>Periods</span><b data-plabel>Period 3 may be charged from 16 Feb 2027</b></p>
+              <div class="periods" data-periods aria-hidden="true"><i class="is-paid">1</i><i class="is-paid">2</i><i class="is-next">3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i><i>11</i><i>12</i></div>
+            </div>
+            <div class="subd__block">
+              <p class="subd__label"><span>Allowance</span><b><span data-allow2>50.00</span> of 60.00 USDC left</b></p>
+              <div class="bar" aria-hidden="true"><i data-bar style="--k: .8333"></i></div>
+            </div>
+            <ul class="acts" data-acts>
+              <li><time>16 Jan 2027</time><span>Charge, period 2</span><span class="who">Merchant's keeper</span><span class="amt">−5.00 USDC</span></li>
+              <li><time>15 Jan 2027</time><span>Charge refused: not due</span><span class="err">#5</span><span class="amt">0.00</span></li>
+              <li><time>16 Dec 2026</time><span>Subscribe, period 1</span><span class="who">You</span><span class="amt">−5.00 USDC</span></li>
+              <li><time>16 Dec 2026</time><span>Allowance approved</span><span class="who">You</span><span class="amt">60.00 USDC</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. CHARGES (steps): three cards, the terminal is the group's one loop -->
+  <section class="section" id="charge" aria-labelledby="charge-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="charge-h">How a charge happens, in 3 steps</h2>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-4 m-nolift">
+          <span class="step-num">1</span>
+          <h3>Any Stellar account sends the charge</h3>
+          <p>Your keeper, a cron job or a stranger. On testnet, period 2 was charged by an account that was neither party.</p>
+          <div class="panel">
+            <div class="stage" role="img" aria-label="A terminal: a third-party account invokes charge on subscription 1 and the call returns true.">
+              <div class="at-rise fit" style="--fit-max:420px;--ax:24px;--ay:32px" aria-hidden="true">
+                <div class="term" data-ui="" data-ly-steps="600">
+                  <div class="term__bar"><i></i><i></i><i></i><span>keeper · testnet</span></div>
+                  <div class="term__body">
+                    <div><span class="p">$</span> stellar contract invoke \</div>
+                    <div>  --id <span class="y">CC3G…LHLC</span> \</div>
+                    <div>  --source <span class="y">GDMS…M7QA</span> \</div>
+                    <div>  -- charge --subscription_id 1</div>
+                    <div data-step><span class="d">simulating…</span> is_due <span class="g">true</span></div>
+                    <div data-step><span class="d">submitted</span>  ledger 6271685</div>
+                    <div data-step><span class="g">true</span></div>
+                    <div data-step><span class="d">fee</span> 0.0010841 XLM</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-4 m-nolift">
+          <span class="step-num">2</span>
+          <h3>The billing contract checks the period</h3>
+          <p>A call before the period starts fails with Error #5; a cancelled subscription fails with #4.</p>
+          <div class="panel">
+            <div class="stage" role="img" aria-label="The checks the contract runs on charge: not cancelled, the period has started, no retry pending, then one period is pulled.">
+              <div class="at-rise fit" style="--fit-max:360px;--ax:24px;--ay:32px" aria-hidden="true">
+                <div class="w chk" data-ui="">
+                  <div class="w__bar">charge(1)<span>check_due</span></div>
+                  <div class="w__body">
+                    <div class="chk__row"><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span><span>Not cancelled</span><code>#4</code></div>
+                    <div class="chk__row"><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span><span>Period 2 has started</span><code>#5</code></div>
+                    <div class="chk__row"><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span><span>No retry waiting</span><code>#6</code></div>
+                    <div class="chk__out"><span>Pulls</span><b>1 period · 1 XLM</b></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-4 m-nolift">
+          <span class="step-num">3</span>
+          <h3>The price lands in your payout address</h3>
+          <p>The contract calls transfer_from on the token: one period's price, from the customer's account to yours.</p>
+          <div class="panel">
+            <div class="stage" role="img" aria-label="The transfer for period 2: 1 XLM debited from the subscriber and credited to the merchant's payout address.">
+              <div class="at-rise fit" style="--fit-max:360px;--ax:24px;--ay:32px" aria-hidden="true">
+                <div class="w xfer" data-ui="">
+                  <div class="w__bar">transfer_from<span>ledger 6271685</span></div>
+                  <div class="w__body">
+                    <div class="xfer__leg"><span class="xfer__av">GD</span><span><b>Customer</b><code>GDGC…XQXR</code></span><span class="amt is-minus">−1 XLM</span></div>
+                    <div class="xfer__leg"><span class="xfer__av xfer__av--to">GD</span><span><b>Payout address</b><code>GDRO…M55B</code></span><span class="amt is-plus">+1 XLM</span></div>
+                    <div class="xfer__c"><span>Contract balance after</span><b>0 XLM</b></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. RULES (dark band, iris-opens): the five rules beside the past-due subscription -->
+  <section class="section ground-inverse" id="rules" aria-labelledby="rules-h" data-moment="iris-opens" data-moment-opts='{"from": "base"}'>
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="rules-h">5 rules the billing contract enforces</h2>
+        <p>The merchant cannot switch them off; the tests cover each one.</p>
+      </div>
+      <div class="grid">
+        <ul class="rules span-6">
+          <li><h3>1 charge per billing period</h3><p>Early calls fail. Missed periods are skipped, never billed in bulk.</p><code>charge() too early<br><em>Error(Contract, #5) NotDue</em></code></li>
+          <li><h3>The price is locked</h3><p>A new price needs a new plan, and each customer subscribes to it themselves.</p><code>no update call exists<br><em>publish a new plan</em></code></li>
+          <li><h3>The price cap is shown before signing</h3><p>Price times periods, at most 120 periods: the most a customer can pay.</p><code>subscribe(cycles: 121)<br><em>Error(Contract, #9) InvalidCycles</em></code></li>
+          <li><h3>Customers cancel at any time</h3><p>The allowance drops to 0 in the same transaction; later charges fail.</p><code>charge() after cancel<br><em>Error(Contract, #4) SubscriptionCancelled</em></code></li>
+          <li><h3>Failed billing is recorded</h3><p>A low balance marks it past due. Retries wait a quarter period, at most a day, and take one period.</p><code>charge() inside the wait<br><em>Error(Contract, #6) RetryTooSoon</em></code></li>
+        </ul>
+        <div class="span-6 start-7">
+          <div class="pd" data-ui="" role="img" aria-label="Example subscription 47, Team plan, past due: a charge failed on a low balance, an early retry was refused with error 6, the retry window opened a day later and the retry collected one period.">
+            <div class="pd__head" aria-hidden="true">
+              <div><h4>#47 Team plan</h4><span class="st st--due">Past due</span></div>
+              <div class="pd__meta">
+                <span>Price<b>24.00 USDC</b></span>
+                <span>Period<b>1 month</b></span>
+                <span>Retry wait<b>1 day</b></span>
+              </div>
+            </div>
+            <div class="pd__tl" aria-hidden="true">
+              <div class="pd__ev"><time>16 Dec 09:00</time><span class="no"><svg viewBox="0 0 12 12"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5"/></svg></span><div><b>Charge failed, balance too low</b><span>Recorded on-chain as attempt 1</span></div></div>
+              <div class="pd__ev"><time>16 Dec 11:10</time><span class="no"><svg viewBox="0 0 12 12"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5"/></svg></span><div><b>Retry refused</b><span><code>Error(Contract, #6)</code> RetryTooSoon</span></div></div>
+              <div class="pd__ev pd__ev--opt"><time>17 Dec 09:00</time><span class="wait"></span><div><b>Retry window opens</b><span>A quarter of 30 days, capped at 1 day</span></div></div>
+              <div class="pd__ev"><time>17 Dec 09:02</time><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span><div><b>Charged 24.00 USDC</b><span>One period, back to active</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. EVIDENCE: the real testnet run -->
+  <section class="section bg-halo" id="evidence" aria-labelledby="evidence-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="evidence-h">Every Stellar testnet call, step by step</h2>
+      </div>
+      <div class="ev__head">
+        <span class="ev__contract"><img loading="lazy" decoding="async" class="ic ic-24" data-icon="si:stellar" src="assets/icons/stellar.svg" alt="Stellar" width="24" height="21">Contract <a class="link" href="https://stellar.expert/explorer/testnet/contract/CC3GLBPG34VBOKMELRBJVLSSGBGGP52KYUJXFQPEADAKXKSDURE5LHLC"><code>CC3GLBPG…5LHLC</code></a></span>
+        <span class="t-small muted">16 December 2026, 00:46 to 00:48 UTC</span>
+      </div>
+      <table class="ev">
+        <thead><tr><th scope="col">Call</th><th scope="col">Sent by</th><th scope="col">Result</th><th scope="col" class="col-ledger">Ledger</th><th scope="col">On stellar.expert</th></tr></thead>
+        <tbody>
+          <tr><td class="step">create_plan</td><td class="by">Merchant <code>GDRO…M55B</code></td><td><span class="res"><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span>Plan #1, “Demo plan: 1 XLM / minute”</span></td><td class="col-ledger num">6271666</td><td><a class="link" href="https://stellar.expert/explorer/testnet/tx/319bad12fde2e1d3924ebef6dba1a2b5073fb6ef2469ff7681a519f1d22fa41e"><code>319bad12…a41e</code></a></td></tr>
+          <tr><td class="step">subscribe</td><td class="by">Customer <code>GDGC…XQXR</code></td><td><span class="res"><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span>3 periods approved, period 1 paid</span></td><td class="col-ledger num">6271668</td><td><a class="link" href="https://stellar.expert/explorer/testnet/tx/e9bf3ef8577a522e2c6fc58f20cfedd64e41d031f7740fd1ecbcb4e400c97cb2"><code>e9bf3ef8…7cb2</code></a></td></tr>
+          <tr class="is-rej"><td class="step">charge</td><td class="by">Too early</td><td><span class="res"><span class="no"><svg viewBox="0 0 12 12"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5"/></svg></span>Rejected: <code class="mono">Error(Contract, #5)</code></span></td><td class="col-ledger muted">No transaction</td><td><a class="link" href="https://stellar.expert/explorer/testnet/contract/CC3GLBPG34VBOKMELRBJVLSSGBGGP52KYUJXFQPEADAKXKSDURE5LHLC">Contract page</a></td></tr>
+          <tr><td class="step">charge</td><td class="by">Third party <code>GDMS…M7QA</code></td><td><span class="res"><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span>Period 2, 1 XLM to the merchant</span></td><td class="col-ledger num">6271685</td><td><a class="link" href="https://stellar.expert/explorer/testnet/tx/b48cf56154e2b67ed4d6c1a5b7c4d84b3c436de9f125a36e10651995ec3a6175"><code>b48cf561…6175</code></a></td></tr>
+          <tr><td class="step">cancel</td><td class="by">Customer <code>GDGC…XQXR</code></td><td><span class="res"><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span>Cancelled, allowance set to 0</span></td><td class="col-ledger num">6271687</td><td><a class="link" href="https://stellar.expert/explorer/testnet/tx/82aa18586abdd6f51377d5a4575aa632b34a6c0b6c5b292f399cbd1bef591d87"><code>82aa1858…1d87</code></a></td></tr>
+          <tr class="is-rej"><td class="step">charge</td><td class="by">After cancel</td><td><span class="res"><span class="no"><svg viewBox="0 0 12 12"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5"/></svg></span>Rejected: <code class="mono">Error(Contract, #4)</code></span></td><td class="col-ledger muted">No transaction</td><td><a class="link" href="https://stellar.expert/explorer/testnet/contract/CC3GLBPG34VBOKMELRBJVLSSGBGGP52KYUJXFQPEADAKXKSDURE5LHLC#history">Contract history</a></td></tr>
+        </tbody>
+      </table>
+      <p class="ev__foot">Rejected calls fail in simulation and leave no transaction. Every other row opens on stellar.expert.</p>
+    </div>
+  </section>
+
+  <!-- 6. STATEMENT (letters-assemble) -->
+  <section class="section" id="statement" aria-labelledby="statement-h" data-moment="letters-assemble">
+    <div class="wrap">
+      <h2 class="mo-la__type" id="statement-h">Standing never holds your money</h2>
+      <p class="mo-la__sub">Funds move from the customer’s account to your payout address in one call. The test suite checks this over 400 random steps.</p>
+      <dl class="st-facts">
+        <div><dt>Built on</dt><dd>SEP-41 approve and transfer_from</dd></div>
+        <div><dt>Network fees</dt><dd>A fraction of a cent</dd></div>
+        <div><dt>Ledgers close</dt><dd>In about 5 seconds</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 7. DEVELOPERS (split-text-left): the code window -->
+  <section class="section" id="developers" aria-labelledby="developers-h">
+    <div class="wrap">
+      <div class="grid fill">
+        <div class="span-5">
+          <div class="section-head">
+            <h2 id="developers-h">A TypeScript client for the billing contract</h2>
+            <p>Call create_plan, subscribe, charge and cancel with typed arguments. The Rust contract, its tests and the client live in one MIT repository.</p>
+          </div>
+          <p>Being built next: a keeper, a REST and SSE feed, and webhooks.</p>
+          <div class="dev-icons">
+            <span class="ic-chip"><img loading="lazy" decoding="async" class="ic" data-icon="typescript" src="assets/icons/typescript.svg" alt="" width="18" height="18">TypeScript</span>
+            <span class="ic-chip"><img loading="lazy" decoding="async" class="ic ic-ink" data-icon="rust" src="assets/icons/rust.svg" alt="" width="18" height="18">Rust</span>
+            <span class="ic-chip"><img loading="lazy" decoding="async" class="ic" data-icon="si:stellar" src="assets/icons/stellar.svg" alt="" width="18" height="16">Stellar</span>
+          </div>
+        </div>
+        <div class="frame frame--split frame--fill span-6 start-7" role="img" aria-label="TypeScript code: create a Client for the testnet contract, publish a Pro plan at 5 USDC a month with create_plan, and charge subscription 1.">
+          <div class="stage" aria-hidden="true">
+            <div class="at-corner to-edge" style="--ax:40px;--ay:40px;right:-40px">
+              <div class="ed" data-ui="">
+                <div class="ed__tabs"><span class="is-on"><img loading="lazy" decoding="async" src="assets/icons/typescript.svg" alt="" width="14" height="14">billing.ts</span><span>keeper.ts</span></div>
+<pre><code><span class="ln" data-n="1"><span class="tk-k">import</span> { Client, Networks }</span><span class="ln" data-n="2">  <span class="tk-k">from</span> <span class="tk-s">"@standing/billing-client"</span>;</span><span class="ln ln--sm" data-n="3"> </span><span class="ln ln--sm" data-n="4"><span class="tk-k">const</span> billing = <span class="tk-k">new</span> <span class="tk-f">Client</span>({</span><span class="ln ln--sm" data-n="5">  contractId: CONTRACT_ID,</span><span class="ln ln--sm" data-n="6">  networkPassphrase: Networks.TESTNET,</span><span class="ln ln--sm" data-n="7">  rpcUrl: RPC_URL,</span><span class="ln ln--sm" data-n="8">  publicKey: merchant,</span><span class="ln ln--sm" data-n="9">});</span><span class="ln ln--sm" data-n="10"> </span><span class="ln ln--sm" data-n="11"><span class="tk-c">// 5.00 USDC a month, 7 decimals</span></span><span class="ln is-mark" data-n="12"><span class="tk-k">const</span> plan = <span class="tk-k">await</span> billing.<span class="tk-f">create_plan</span>({</span><span class="ln" data-n="13">  merchant, payout, token: USDC,</span><span class="ln" data-n="14">  amount: <span class="tk-n">50_000_000n</span>,</span><span class="ln" data-n="15">  period: <span class="tk-n">2_592_000n</span>, <span class="tk-c">// 30 days</span></span><span class="ln" data-n="16">  name: <span class="tk-s">"Pro plan"</span>,</span><span class="ln" data-n="17">});</span><span class="ln" data-n="18"><span class="tk-k">await</span> plan.<span class="tk-f">signAndSend</span>();</span><span class="ln ln--xl" data-n="19"> </span><span class="ln ln--xl" data-n="20"><span class="tk-c">// any account may send a due charge</span></span><span class="ln ln--xl" data-n="21"><span class="tk-k">const</span> tx = <span class="tk-k">await</span> billing.<span class="tk-f">charge</span>({</span><span class="ln ln--xl" data-n="22">  subscription_id: <span class="tk-n">1n</span>,</span><span class="ln ln--xl" data-n="23">});</span><span class="ln ln--xl" data-n="24"><span class="tk-k">await</span> tx.<span class="tk-f">signAndSend</span>();</span></code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. FAQ -->
+  <section class="section bg-band" id="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5">
+          <div class="section-head">
+            <h2 id="faq-h">Questions about tokens, fees and limits</h2>
+          </div>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>Which tokens can a plan charge?</h3><p>Any SEP-41 token, such as USDC or another Stellar asset contract. A plan names one token and keeps it.</p></div>
+          <div class="faq__item"><h3>Who pays the Stellar network fee for a charge?</h3><p>The account that sends it. The third party that charged period 2 on testnet paid 0.0010841 XLM.</p></div>
+          <div class="faq__item"><h3>Can customers in Vietnam or anywhere else subscribe?</h3><p>The contract keeps no country list. Any Stellar account that holds the plan’s token can subscribe from its own wallet.</p></div>
+          <div class="faq__item"><h3>Is the billing contract ready for real money?</h3><p>Not yet. It runs on Stellar testnet and the contract has not been audited.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--dark ground-inverse g2m" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Create your first plan on testnet</h2>
+        <p class="t-small muted">Testnet only. The contract is unaudited, so bill test accounts for now.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="#plans">Create a plan<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo footer__mark" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>Standing</a>
+          <p class="t-small muted">Recurring stablecoin billing on Stellar. Open source under MIT.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="#plans">Plans</a></li><li><a href="#charge">Charges</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Rules</h3><ul><li><a href="#rules">Contract rules</a></li><li><a href="#faq">Questions</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Testnet</h3><ul><li><a href="#evidence">Testnet run</a></li><li><a href="https://stellar.expert/explorer/testnet/contract/CC3GLBPG34VBOKMELRBJVLSSGBGGP52KYUJXFQPEADAKXKSDURE5LHLC">Contract</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Developers</h3><ul><li><a href="#developers">TypeScript client</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Standing. Product names and logos are trademarks of their owners.</span>
+        <div class="socials"></div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

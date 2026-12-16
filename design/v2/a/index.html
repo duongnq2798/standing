@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="sharp" data-ground="sky" data-buttons="solid" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Standing: recurring USDC billing on Stellar for SaaS, newsletters and API sellers</title>
+<meta name="description" content="Subscriptions in USDC that the customer controls: one wallet signature approves a cap they can read, the contract allows one charge a period, and cancelling sets the allowance to zero. Live on Stellar testnet.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Standing: recurring USDC billing with a cap, on Stellar">
+<meta property="og:description" content="One wallet signature approves a cap the customer can read. One charge a period. Cancel sets the allowance to zero.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f8f8f8">
+<!-- <link rel="canonical" href="https://[the client's domain]/"> : no domain in the brief yet -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #f8f8f8; --p-surface: #eeeeee; --p-ink: #0a0a0a; --p-muted: #545454;
+  --p-accent: #1f6b3a; --p-accent-ink: #ffffff; --p-action: #1f6b3a; --p-action-ink: #ffffff;
+  --p-inv-bg: #0a0a0a; --p-inv-surface: #171717; --p-inv-ink: #f8f8f8; --p-inv-muted: #a6a6a6;
+  --p-inv-accent: #1f6b3a; --p-inv-accent-ink: #ffffff; --p-inv-action: #1f6b3a; --p-inv-action-ink: #ffffff;
+  --font-display: "Urbanist", system-ui, sans-serif;
+  --font-text: "Urbanist", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/window/fragment.css">
+<link rel="stylesheet" href="assets/ui/code/fragment.css">
+<link rel="stylesheet" href="assets/diagrams/diagram.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/word-highlight/moment.js">
+<!-- page CSS: only inside the visuals (the subscribe window, the subscriptions app, the records, the ledger, the code) -->
+<style>
+  /* ---------- shared: the product's own UI, drawn on the page's tokens */
+  .ui { --ui-font: var(--font-text); --ui-mono: var(--font-mono); --ui-radius: 8px; }
+  .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+  .addr { font-family: var(--font-mono); font-size: 12px; line-height: 18px; letter-spacing: 0; word-spacing: -.1em; color: var(--u-text-2, inherit); }
+  number-flow { font-variant-numeric: tabular-nums; --number-flow-char-height: 1em; }
+  .mini { display: grid; gap: 2px; width: 220px; padding: 12px 14px; background: var(--u-bg); border: 1px solid var(--u-border); border-radius: 8px; box-shadow: var(--u-shadow-sm); }
+  .mini__k { font-size: 12px; color: var(--u-muted); }
+  .mini__v { font-size: 16px; font-weight: 500; }
+
+  /* ---------- 1. the subscribe window in the hero */
+  .hero__window { --fx-calm: 0; }
+  .sub { --fx-bg: #ffffff; --fx-surface: #f4f4f3; --fx-ink: #0a0a0a; --fx-muted: #6a6a6a; container: sub / inline-size; background: var(--u-bg); border: 1px solid var(--u-border); border-radius: 10px; box-shadow: var(--u-shadow); overflow: hidden; color: var(--u-ink); text-align: left; }
+  .sub__bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px 0 16px; border-bottom: 1px solid var(--u-line); background: var(--u-fill); font-size: 13px; color: var(--u-muted); }
+  .sub__brand { display: inline-flex; align-items: center; gap: 8px; color: var(--u-ink); font-weight: 500; }
+  .sub__brand .mark { width: 14px; height: 14px; }
+  .sub__bar i.sep { font-style: normal; color: var(--u-soft); }
+  .sub__net { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--u-line-2); color: var(--u-text-2); font-weight: 500; }
+  .sub__net::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #c98a1a; }
+  .sub__body { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  .sub__plan { padding: 18px 22px 20px; display: grid; align-content: start; gap: 2px; }
+  .sub__k { margin: 0; font-size: 12px; line-height: 16px; color: var(--u-muted); }
+  .sub__name { margin: 2px 0 0; font-size: 20px; line-height: 26px; font-weight: 500; letter-spacing: -.01em; }
+  .sub__price { margin: 0 0 10px; font-size: 14px; line-height: 20px; color: var(--u-muted); }
+  .sub__price b { font-weight: 500; color: var(--u-ink); }
+  .sub__rows { margin: 0; display: grid; border-top: 1px solid var(--u-line); }
+  .sub__rows > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; border-bottom: 1px solid var(--u-line); font-size: 13px; }
+  .sub__rows dt { color: var(--u-muted); }
+  .sub__rows dd { margin: 0; text-align: right; font-weight: 500; }
+  .sub__rows .sub__addr { display: grid; justify-content: stretch; gap: 2px; padding: 8px 0 0; border-bottom: 0; }
+  .sub__rows .sub__addr dd { text-align: left; font-weight: 400; }
+  .step { display: inline-flex; align-items: center; gap: 4px; }
+  .step button { width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: var(--u-fill-2); color: var(--u-ink); cursor: pointer; transition: background-color 150ms var(--u-ease); }
+  .step button:hover { background: var(--u-fill-3); }
+  .step button:disabled { opacity: .4; cursor: default; }
+  .step button svg { width: 12px; height: 12px; }
+  .step output { min-width: 36px; text-align: center; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .sub__cap { padding: 18px 22px 20px; border-left: 1px solid var(--u-line); background: color-mix(in oklab, var(--p-accent) 4%, var(--u-bg)); display: grid; align-content: start; }
+  .sub__capv { margin: 4px 0 0; display: flex; align-items: baseline; gap: 8px; font-family: var(--font-display); font-size: 44px; line-height: 48px; font-weight: 500; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .sub__capv small { font-family: var(--font-text); font-size: 15px; letter-spacing: 0; color: var(--u-muted); font-weight: 500; }
+  .sub__math { margin: 2px 0 12px; font-size: 13px; line-height: 18px; color: var(--u-muted); font-variant-numeric: tabular-nums; }
+  .meter { display: flex; gap: 3px; height: 6px; margin-bottom: 16px; }
+  .meter i { flex: 1 1 0; border-radius: 2px; background: color-mix(in oklab, var(--u-ink) 12%, var(--u-bg)); }
+  .meter i.is-paid { background: var(--p-accent); }
+  .meter.is-long i { border-radius: 3px; }
+  .hold { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--u-ink); color: var(--u-bg); font: 500 15px/1 var(--font-text); cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+  .hold__fill { position: absolute; inset: 0; z-index: -1; background: var(--p-accent); transform: scaleX(0); transform-origin: 0 50%; }
+  .hold.is-back .hold__fill { transition: transform 220ms var(--u-ease); }
+  .hold svg { width: 16px; height: 16px; }
+  .hold.is-done { background: var(--p-accent); cursor: default; }
+  .hold:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
+  .sub__note { margin: 10px 0 0; font-size: 12.5px; line-height: 18px; color: var(--u-muted); }
+  .sub__note b { color: var(--u-ink); font-weight: 500; }
+  .sub__again { margin-top: 6px; justify-self: start; padding: 0; border: 0; background: none; font: 500 12.5px/18px var(--font-text); color: var(--u-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  @container sub (max-width: 600px) {
+    .sub__body { grid-template-columns: minmax(0, 1fr); }
+    .sub__plan { padding: 14px 16px 6px; }
+    .sub__name { font-size: 17px; line-height: 22px; }
+    .sub__price { margin-bottom: 6px; }
+    .sub__rows > div:not(.sub__periods) { display: none; }
+    .sub__rows { border-top: 0; }
+    .sub__rows > .sub__periods { border-bottom: 0; min-height: 32px; }
+    .sub__cap { border-left: 0; border-top: 1px solid var(--u-line); padding: 12px 16px 16px; }
+    .sub__capv { font-size: 34px; line-height: 38px; }
+    .sub__math { margin-bottom: 10px; }
+    .sub__bar .sub__crumb { display: none; }
+    .sub__plan > .sub__k, .sub__more, .meter { display: none; }
+    .sub__name { margin: 0; }
+    .sub__capv { margin: 2px 0 0; }
+    .hold { height: 42px; }
+  }
+
+  /* ---------- 2. the subscriptions app (app-frame) */
+  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); overflow: hidden; }
+  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
+  .app .ui-win__body { grid-template-columns: 136px minmax(0, 1fr); }
+  .app .ui-win__cols, .app .ui-win__row { grid-template-columns: 24px minmax(0, 1fr) 84px 52px; }
+  .app .ui-win__cols span:first-child { grid-column: 1 / 3; }
+  .app .ui-win__row { height: 56px; }
+  .app .ui-win__row > .ui-win__name { display: grid; min-width: 0; }
+  .app .ui-win__row.is-sel { background: color-mix(in oklab, var(--p-accent) 7%, var(--u-bg)); box-shadow: inset 2px 0 0 var(--p-accent); }
+  .app .ui-win__age { font-variant-numeric: tabular-nums; }
+  .app .ui-win__st.is-active { color: var(--u-ink); }
+  .app .ui-win__st.is-active::before { background: var(--p-accent); opacity: 1; }
+  .app .ui-win__st.is-due { color: #8a4b00; box-shadow: inset 0 0 0 1px color-mix(in oklab, #c98a1a 40%, transparent); background: color-mix(in oklab, #c98a1a 9%, var(--u-bg)); }
+  .app .ui-win__st.is-due::before { background: #c98a1a; opacity: 1; }
+  .subd { container: subd / inline-size; display: grid; align-content: start; }
+  .subd__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 24px 18px; }
+  .subd__title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 20px; line-height: 26px; font-weight: 500; letter-spacing: -.01em; }
+  .subd__meta { margin: 4px 0 0; font-size: 13px; line-height: 18px; color: var(--u-muted); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12.5px; font-weight: 500; box-shadow: inset 0 0 0 1px var(--u-line-2); color: var(--u-ink); white-space: nowrap; }
+  .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--p-accent); }
+  .chip.is-off { color: var(--u-muted); }
+  .chip.is-off::before { background: var(--u-soft); }
+  .btn-ui { flex: none; height: 36px; padding: 0 14px; border-radius: 7px; border: 0; background: var(--u-bg); box-shadow: inset 0 0 0 1px var(--u-line-2), 0 1px 2px rgb(0 0 0 / .06); font: 500 13.5px/1 var(--font-text); color: #9b2c1f; cursor: pointer; transition: background-color 150ms var(--u-ease), transform 90ms var(--u-ease); }
+  .btn-ui:hover { background: color-mix(in oklab, #9b2c1f 6%, var(--u-bg)); }
+  .btn-ui:active { transform: translateY(1px) scale(.985); }
+  .btn-ui:disabled { color: var(--u-muted); cursor: default; background: var(--u-fill); box-shadow: inset 0 0 0 1px var(--u-line); transform: none; }
+  .btn-ui:focus-visible { outline: 2px solid var(--p-accent); outline-offset: 2px; }
+  .subd__stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-block: 1px solid var(--u-line); }
+  .subd__stats > div { padding: 14px 24px 16px; display: grid; gap: 4px; }
+  .subd__stats > div + div { border-left: 1px solid var(--u-line); }
+  .subd__stats span { font-size: 12.5px; line-height: 16px; color: var(--u-muted); }
+  .subd__stats b { font-size: 18px; line-height: 24px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .subd__stats b small { font-size: 13px; color: var(--u-muted); font-weight: 500; letter-spacing: 0; }
+  .subd__block { padding: 18px 24px 0; }
+  .subd__label { display: flex; justify-content: space-between; margin: 0 0 10px; font-size: 12.5px; line-height: 16px; color: var(--u-muted); }
+  .subd__label b { color: var(--u-ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .periods { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+  .periods i { display: grid; place-items: center; height: 30px; border-radius: 5px; font: 500 12px/1 var(--font-mono); font-style: normal; color: var(--u-muted); background: var(--u-fill); box-shadow: inset 0 0 0 1px var(--u-line); }
+  .periods i.is-paid { background: var(--u-ink); color: var(--u-bg); box-shadow: none; }
+  .periods i.is-next { background: var(--u-bg); color: var(--u-ink); box-shadow: inset 0 0 0 1.5px var(--u-ink); }
+  .periods i.is-void { background: repeating-linear-gradient(135deg, var(--u-fill) 0 4px, var(--u-bg) 4px 8px); color: var(--u-soft); }
+  .bar { height: 8px; border-radius: 4px; background: var(--u-fill-2); overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 100%; background: var(--p-accent); transform-origin: 0 50%; transform: scaleX(var(--k, 1)); transition: transform 700ms cubic-bezier(.22, 1, .36, 1); }
+  .acts { margin: 18px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--u-line); }
+  .acts li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto auto; align-items: center; gap: 16px; min-height: 46px; padding: 0 24px; border-bottom: 1px solid var(--u-line); font-size: 13px; line-height: 18px; }
+  .acts time { color: var(--u-muted); font-variant-numeric: tabular-nums; }
+  .acts .who { color: var(--u-muted); }
+  .acts .amt { min-width: 84px; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .acts .err { font-family: var(--font-mono); font-size: 12px; color: #9b2c1f; }
+  .acts li.is-new { background: color-mix(in oklab, var(--p-accent) 6%, var(--u-bg)); }
+  .subd__again { display: none; margin-left: 8px; padding: 0; border: 0; background: none; font: 500 13px/36px var(--font-text); color: var(--u-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .subd.is-cancelled .subd__again { display: inline; }
+  @container subd (max-width: 600px) {
+    .subd__head { padding: 16px 16px 14px; flex-wrap: wrap; }
+    .subd__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .subd__stats > div { padding: 12px 16px; }
+    .subd__stats > div:nth-child(3) { border-left: 0; border-top: 1px solid var(--u-line); }
+    .subd__stats > div:nth-child(4) { border-top: 1px solid var(--u-line); }
+    .subd__block { padding: 14px 16px 0; }
+    .periods i { height: 26px; font-size: 11px; }
+    .acts li { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 16px; }
+    .acts time, .acts .who { display: none; }
+  }
+  @media (max-width: 1023px) {
+    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    .app > .app__pane--list { max-height: 252px; }
+    .app > .app__pane--list::after { display: none; }
+    .app .ui-win__side { display: none; }
+    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
+    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+  }
+  @media (max-width: 639px) {
+    .app.ui { grid-template-rows: minmax(0, 1fr); }
+    .app > .app__pane--list { display: none; }
+    .app > .app__pane + .app__pane { border-top: 0; }
+  }
+
+  /* ---------- 3. the statement and its diagram */
+  #who .panel { --p-h: 300px; }
+  @media (max-width: 639px) { #who .panel { --p-h: 340px; } }
+
+  /* ---------- 4. the rules and the contract's records */
+  .rules > li { grid-template-columns: minmax(0, 1fr) auto; }
+  .rules .rows__value { font-family: var(--font-mono); font-size: 13px; font-weight: 400; color: var(--muted); }
+  .rec { --fx-bg: #ffffff; --fx-surface: #f4f4f3; --fx-ink: #0a0a0a; --fx-muted: #6a6a6a; container: rec / inline-size; width: min(100%, 520px); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: 10px; box-shadow: var(--u-shadow); overflow: hidden; }
+  .rec__bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 16px; border-bottom: 1px solid var(--u-line); background: var(--u-fill); font-size: 13px; color: var(--u-muted); }
+  .rec__bar img { width: 16px; height: 16px; }
+  .rec__bar b { color: var(--u-ink); font-weight: 500; }
+  .rec__sec { padding: 12px 16px 4px; }
+  .rec__sec + .rec__sec { border-top: 1px solid var(--u-line); }
+  .rec__h { display: flex; justify-content: space-between; margin: 0 0 4px; font-size: 13px; line-height: 20px; font-weight: 500; }
+  .rec__h span { font-weight: 400; color: var(--u-muted); }
+  .rec dl { margin: 0; }
+  .rec dl > div { display: grid; grid-template-columns: 132px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 32px; border-top: 1px dashed var(--u-line); font-size: 13px; }
+  .rec dt { font-family: var(--font-mono); font-size: 12px; color: var(--u-muted); }
+  .rec dd { margin: 0; font-family: var(--font-mono); font-size: 12.5px; color: var(--u-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rec dd + dd { font-family: var(--font-text); font-size: 12.5px; color: var(--u-muted); text-align: right; }
+  .rec dl > div.is-key dd:first-of-type { color: var(--p-accent); font-weight: 500; }
+  @container rec (max-width: 500px) { .rec dl > div { grid-template-columns: 112px minmax(0, 1fr) auto; } .rec dd { white-space: normal; } }
+  @container rec (max-width: 420px) { .rec dl > div { grid-template-columns: 112px minmax(0, 1fr); } .rec dd + dd { display: none; } }
+
+  /* ---------- 5. the testnet ledger (dark band) */
+  .ledger { --fx-bg: #141414; --fx-ink: #f2f2f0; --fx-muted: #a0a0a0; margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: 10px; overflow: hidden; }
+  .ledger__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 52px; padding: 8px 20px; border-bottom: 1px solid var(--u-line); background: var(--u-fill); font-size: 13px; color: var(--u-muted); }
+  .ledger__bar .ic-tile { flex: none; }
+  .ledger__bar .addr { font-size: 12.5px; color: var(--u-ink); }
+  .ledger table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
+  .ledger th { height: 40px; padding: 0 20px; text-align: left; font-size: 12.5px; font-weight: 500; color: var(--u-muted); border-bottom: 1px solid var(--u-line); }
+  .ledger td { height: 56px; padding: 0 20px; border-bottom: 1px solid var(--u-line); vertical-align: middle; }
+  .ledger tr:last-child td { border-bottom: 0; }
+  .ledger td:first-child { width: 150px; font-family: var(--font-mono); font-size: 13px; color: var(--u-ink); }
+  .ledger td:nth-child(2) { color: var(--u-text-2); }
+  .ledger .res { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-weight: 500; }
+  .ledger .res::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #3fae6a; }
+  .ledger .res.is-no { color: #ff9b8a; }
+  .ledger .res.is-no::before { background: #ff7a66; }
+  .ledger .res code { font-family: var(--font-mono); font-size: 12.5px; font-weight: 400; }
+  .ledger td:last-child { width: 260px; text-align: right; }
+  .ledger a.tx { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; min-height: 44px; color: var(--u-ink); text-decoration: none; font-size: 13px; }
+  .ledger a.tx .addr { color: inherit; font-size: 12.5px; }
+  .ledger a.tx svg { width: 12px; height: 12px; transition: transform 150ms var(--ease); }
+  .ledger a.tx:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .ledger a.tx:hover svg { transform: translate(2px, -2px); }
+  .ledger a.tx:focus-visible { outline: 2px solid #f2f2f0; outline-offset: 2px; }
+  .ledger__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 14px 20px; border-top: 1px solid var(--u-line); font-size: 13px; color: var(--u-muted); }
+  .ledger__foot b { color: var(--u-ink); font-weight: 500; }
+  @media (max-width: 1023px) {
+    .ledger td:nth-child(2) { display: none; }
+    .ledger th:nth-child(2) { display: none; }
+  }
+  @media (max-width: 639px) {
+    .ledger table, .ledger tbody, .ledger tr, .ledger td { display: block; width: auto; }
+    .ledger thead { display: none; }
+    .ledger tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 8px 16px; border-bottom: 1px solid var(--u-line); }
+    .ledger td { height: auto; padding: 0; border: 0; }
+    .ledger td:first-child { width: auto; align-self: center; }
+    .ledger td:nth-child(3) { grid-column: 1; grid-row: 2; font-size: 13px; }
+    .ledger td:last-child { width: auto; grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+    .ledger a.tx .addr, .ledger a.tx .tx__pre { display: none; }
+    .ledger a.tx .tx__c { text-transform: capitalize; }
+    .ledger__bar { padding: 10px 16px; }
+    .ledger__foot { padding: 12px 16px; }
+    .ledger__bar .addr { font-size: 11.5px; }
+  }
+
+  /* ---------- close-word: the name hand-set to run line to line (Urbanist is narrow: 8 letters at .284 of the wrap) */
+  .close__word { font-size: min(350px, calc((100vw - 2 * var(--gut)) * .273)); max-width: 100%; }
+
+  /* ---------- fixes per breakpoint */
+  #build .ui-code__ln { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .rules { margin-top: var(--s-6); }
+  .rules > li { padding-block: var(--s-3); }
+  .rules > li:first-child { padding-top: 0; }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); }
+    .rules > li:nth-child(2) { padding-top: 0; }
+  }
+  @media (max-width: 639px) {
+    #rules .grid.fill { display: contents; }
+    #rules .frame--fill { height: auto; align-self: stretch; min-height: 0; }
+    .rules { margin-top: var(--s-5); }
+    .rules > li { padding-block: 10px; }
+    .footer__col li + li { display: none; }
+    .close__word { font-size: clamp(56px, 19vw, 96px); }
+  }
+  @media (min-width: 640px) { #build .frame > .stage > .at-rise { --ax: 40px; width: calc(100% - 80px); } }
+  @media (min-width: 640px) { #evidence .ledger { flex: 1 1 auto; display: flex; flex-direction: column; } #evidence .ledger table { flex: 1 1 auto; } }
+  @media (max-width: 639px) {
+    main > section > .wrap > .grid.fill { min-height: auto; }
+    #build .tools { display: none; }
+    .acts { display: none; }
+    .btn-ui { height: 44px; }
+    .sub__note { display: none; }
+    .footer__lede { display: none; }
+    .ledger__lim { display: none; }
+    .ledger tr { padding-block: 4px; }
+  }
+  @media (min-width: 640px) and (max-height: 820px) {
+    .sub__note { display: none; }
+    .sub__plan, .sub__cap { padding-top: 14px; }
+    .sub__price { margin-bottom: 6px; }
+  }
+  @media (max-width: 1023px) { .app .ui-win__row.is-sel { background: none; box-shadow: inset 2px 0 0 var(--p-accent); } }
+
+  /* ---------- 6. the code window */
+  #build .frame { --ratio: 80%; }
+  #build .ui-code { width: 100%; }
+  #build .ui-code__pre { font-size: 12.5px; }
+  .tools { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-bottom: 0; padding: 0; list-style: none; }
+  .tools li { display: inline-flex; align-items: center; gap: var(--s-2); height: 40px; padding: 0 var(--s-4) 0 var(--s-2); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--g-main, var(--bg)); font-size: 15px; }
+  .tools img { width: 24px; height: 24px; }
+  .facts { margin-bottom: 0; padding: 0; list-style: none; display: grid; gap: var(--s-3); }
+  .facts { gap: 0; }
+  .facts li { padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<!-- type: software
+     deal: hero centred (triptych re-dealt), nav nav-mega, close close-word, footer footer-columns, rhythm dark-band,
+     buttons solid, mark arc, palette mint-pink-accounts, type urbanist (funnel passed: concept C has it), ground sky,
+     effect gradient-mesh in the hero window
+     moments: word-highlight in #who (one statement: who may call charge) -->
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="arc" aria-hidden="true"></span>Standing</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="#subscriptions">Subscribers <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">For subscribers</p>
+              <a href="#top">Subscribe screen<span>One signature, the cap shown</span></a>
+              <a href="#subscriptions">Your subscriptions<span>Paid periods and next charge</span></a>
+              <a href="#who">Who may charge<span>One period at a time</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">The contract</p>
+              <a href="#rules">Rules<span>Six checks on every charge</span></a>
+              <a href="#evidence">Testnet steps<span>Six calls, each linked</span></a>
+            </div>
+            <a class="menu-card span-3 start-10" href="#evidence">
+              <div class="panel">
+                <div class="stage"><div class="at-corner" style="--ax: 20px; --ay: 20px">
+                  <div class="ui mini" aria-hidden="true">
+                    <span class="mini__k">Plan 1 · testnet</span>
+                    <span class="mini__v">1 XLM a minute</span>
+                    <span class="mini__k">3 periods · cancelled</span>
+                  </div>
+                </div></div>
+              </div>
+              <span class="t-card">Demo plan 1</span>
+              <span class="t-small muted">Every call on stellar.expert</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#rules">Rules</a></div>
+      <div class="nav__item"><a class="nav__link" href="#evidence">Testnet</a></div>
+      <div class="nav__item"><a class="nav__link" href="#build">Developers</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="#build">Create a plan</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- HERO (centred): the subscribe screen a customer signs, live HTML in one window on the gradient-mesh ground -->
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <h1 id="hero-h">Recurring USDC billing with a cap</h1>
+        <p class="hero__lead">SaaS teams, newsletters and API sellers publish a fixed plan on Stellar. Each subscriber signs once to approve a cap they can read, at most 120 periods, and can cancel at any time.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="#build">Create a plan<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="#evidence">See it on testnet</a>
+        </div>
+      </div>
+      <div class="hero__window" data-fx="gradient-mesh" data-fx-seed="7" data-fx-palette='{"bg":"#d3dfe4","surface":"#e6edef","ink":"#87a0ab","muted":"#b2c4cb","accent":"#86b296","accentInk":"#eef3f1"}' data-fx-params='{"speed":0.03,"softness":1,"tint":0.5,"warp":0.5,"relief":0.3,"angle":0,"calm":0}'>
+        <div class="ly-piece ui ui-sub sub" id="sub" role="group" aria-label="Subscribe screen: Pro plan, 5.00 USDC a month">
+          <div class="sub__bar">
+            <span class="sub__brand"><span class="mark" data-mark="arc" aria-hidden="true"></span>Standing</span>
+            <i class="sep" aria-hidden="true">/</i><span class="sub__crumb">Subscribe</span>
+            <span class="ui-spacer"></span>
+            <span class="sub__net">Stellar testnet</span>
+          </div>
+          <div class="sub__body">
+            <div class="sub__plan">
+              <p class="sub__k">Plan</p>
+              <p class="sub__name">Pro plan</p>
+              <p class="sub__price"><b class="num">5.00 USDC</b> a month, fixed<span class="sub__more"> · one charge a month at most</span></p>
+              <dl class="sub__rows">
+                <div class="sub__periods"><dt id="per-l">Periods you authorise</dt><dd>
+                  <span class="step">
+                    <button type="button" data-step="-1" aria-label="One period fewer"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                    <output data-n aria-labelledby="per-l" aria-live="polite">12</output>
+                    <button type="button" data-step="1" aria-label="One period more"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7M6 2.5v7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                  </span></dd></div>
+                <div><dt>Paid when you sign</dt><dd class="num">5.00 USDC, period 1</dd></div>
+                <div class="sub__addr"><dt>Allowance approved to contract</dt><dd class="addr">CC3G LBPG 34VB OKME LRBJ VLSS GBGG P52K YUJX FQPE ADAK XKSD URE5 LHLC</dd></div>
+              </dl>
+            </div>
+            <div class="sub__cap">
+              <p class="sub__k">Most you can ever be charged</p>
+              <p class="sub__capv"><span data-cap>60.00</span><small>USDC</small></p>
+              <p class="sub__math">5.00 USDC × <span data-n2>12</span> periods</p>
+              <div class="meter" data-meter aria-hidden="true"></div>
+              <button class="hold" type="button" data-hold aria-describedby="sub-note"><span class="hold__fill" aria-hidden="true"></span><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg><span data-hold-label>Hold to sign and subscribe</span></button>
+              <p class="sub__note" id="sub-note" data-note aria-live="polite">One signature in your wallet approves the cap and pays period 1. Testnet only; the contract is unaudited.</p>
+              <button class="sub__again" type="button" data-again hidden>Start again</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- APP-FRAME: the subscriber's own view: the list of plans beside the open one, with Cancel -->
+  <section class="section" id="subscriptions" aria-labelledby="subs-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="subs-h">Every plan you pay, in one list</h2>
+        <p class="span-6 start-7 muted t-lead">Each row is a subscription your wallet signed: what has been paid, when the next charge may come and how much allowance is left. Cancel ends it in one transaction. <a class="link" href="#rules">Read the rules</a></p>
+      </div>
+      <div class="ui ui-app app fill" role="group" aria-label="A subscriber's subscriptions: the list, and the Pro plan open with its paid periods, next charge and a Cancel button">
+        <div class="app__pane app__pane--list">
+          <div class="ui ui-panel ui-win" data-ui="window" data-ui-still aria-hidden="true">
+            <div class="ui-win__bar">
+              <span class="ui-win__crumb"><span class="mark" data-mark="arc" style="width:14px;height:14px"></span>Standing <i>/</i> <b>Subscriptions</b></span>
+              <span class="ui-spacer"></span>
+              <span class="ui-win__search"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Search plans</span></span>
+            </div>
+            <div class="ui-win__body">
+              <nav class="ui-win__side">
+                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="m5.6 8.2 1.7 1.7 3.2-3.4"/></svg>Active<em>6</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.5M8 10.8v.2"/></svg>Past due<em>1</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="m5.8 5.8 4.4 4.4"/></svg>Cancelled<em>2</em></span>
+                <span class="ui-win__label">Wallet</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>USDC</span>
+                <span class="ui-win__nav"><span class="ui-win__hash">#</span>XLM</span>
+              </nav>
+              <div class="ui-win__main">
+                <div class="ui-win__cols"><span>Plan</span><span>Status</span><span>Next</span></div>
+                <ul class="ui-win__rows">
+                  <li class="ui-win__row is-sel"><span class="ui-avatar" data-tone="3">P</span><span class="ui-win__name"><span class="ui-win__who">Pro plan</span><span class="ui-win__sub">5.00 USDC a month · 2 of 12</span></span><span class="ui-win__st is-active" data-sel-st>Active</span><span class="ui-win__age" data-sel-next>16 Feb</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="1">W</span><span class="ui-win__name"><span class="ui-win__who">Weekly letter</span><span class="ui-win__sub">1.50 USDC a week · 7 of 52</span></span><span class="ui-win__st is-active">Active</span><span class="ui-win__age">21 Jan</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="4">A</span><span class="ui-win__name"><span class="ui-win__who">API, 50k calls</span><span class="ui-win__sub">24.00 USDC a month · 3 of 6</span></span><span class="ui-win__st is-due">Past due</span><span class="ui-win__age">Retry</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="2">T</span><span class="ui-win__name"><span class="ui-win__who">Team seat</span><span class="ui-win__sub">12.00 USDC a month · 1 of 12</span></span><span class="ui-win__st is-active">Active</span><span class="ui-win__age">02 Feb</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="5">C</span><span class="ui-win__name"><span class="ui-win__who">Community</span><span class="ui-win__sub">6.00 USDC a month · 9 of 12</span></span><span class="ui-win__st is-active">Active</span><span class="ui-win__age">09 Jan</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="3">B</span><span class="ui-win__name"><span class="ui-win__who">Backups, 1 TB</span><span class="ui-win__sub">4.50 USDC a month · 4 of 24</span></span><span class="ui-win__st is-active">Active</span><span class="ui-win__age">28 Jan</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="1">F</span><span class="ui-win__name"><span class="ui-win__who">Font licence</span><span class="ui-win__sub">8.00 USDC a month · 12 of 12</span></span><span class="ui-win__st is-active">Active</span><span class="ui-win__age">Last</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="4">D</span><span class="ui-win__name"><span class="ui-win__who">Data feed</span><span class="ui-win__sub">30.00 USDC a month · 2 of 3</span></span><span class="ui-win__st is-done">Cancelled</span><span class="ui-win__age">None</span></li>
+                  <li class="ui-win__row"><span class="ui-avatar" data-tone="2">S</span><span class="ui-win__name"><span class="ui-win__who">Study notes</span><span class="ui-win__sub">2.00 USDC a week · 5 of 10</span></span><span class="ui-win__st is-done">Cancelled</span><span class="ui-win__age">None</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="app__pane app__pane--open">
+          <div class="subd" data-subd>
+            <div class="subd__head">
+              <div>
+                <p class="subd__title">Pro plan <span class="chip" data-chip>Active</span></p>
+                <p class="subd__meta">5.00 USDC a month, fixed · 12 periods authorised · started 16 Dec 2026</p>
+              </div>
+              <div>
+                <button class="btn-ui" type="button" data-cancel>Cancel subscription</button>
+                <button class="subd__again" type="button" data-reset>Reset</button>
+              </div>
+            </div>
+            <div class="subd__stats">
+              <div><span>Paid</span><b class="num">2 <small>of 12 periods</small></b></div>
+              <div><span>Next charge</span><b class="num" data-next>16 Feb 2027</b></div>
+              <div><span>Allowance left</span><b class="num"><span data-allow>50.00</span> <small>USDC</small></b></div>
+              <div><span>Cap</span><b class="num">60.00 <small>USDC</small></b></div>
+            </div>
+            <div class="subd__block">
+              <p class="subd__label"><span>Periods</span><b data-plabel>Period 3 may be charged from 16 Feb 2027</b></p>
+              <div class="periods" data-periods aria-hidden="true"><i class="is-paid">1</i><i class="is-paid">2</i><i class="is-next">3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i><i>11</i><i>12</i></div>
+            </div>
+            <div class="subd__block">
+              <p class="subd__label"><span>Allowance</span><b><span data-allow2>50.00</span> of 60.00 USDC left</b></p>
+              <div class="bar" aria-hidden="true"><i data-bar style="--k: .8333"></i></div>
+            </div>
+            <ul class="acts" data-acts>
+              <li><time>16 Jan 2027</time><span>Charge, period 2</span><span class="who">Merchant's keeper</span><span class="amt">−5.00 USDC</span></li>
+              <li><time>15 Jan 2027</time><span>Charge refused: not due</span><span class="err">#5</span><span class="amt">0.00</span></li>
+              <li><time>16 Dec 2026</time><span>Subscribe, period 1</span><span class="who">You</span><span class="amt">−5.00 USDC</span></li>
+              <li><time>16 Dec 2026</time><span>Allowance approved</span><span class="who">You</span><span class="amt">60.00 USDC</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATEMENT (moment word-highlight): who may call charge, and what the contract lets through; the diagram shows one call -->
+  <section class="section" id="who" data-moment="word-highlight" aria-label="Who may charge a plan">
+    <div class="wrap">
+      <p class="t-label">Who may charge a plan</p>
+      <p class="mo-wh__text">Anyone may call charge: the merchant's keeper, a cron job or a stranger. The contract pays out one period at most, never before it is due, and <strong>never after you cancel</strong>.</p>
+      <div class="panel" style="margin-top: var(--s-7)">
+        <div class="dg" data-diagram><script type="application/json">{"layout":"free","alt":"A charge call reaches the Standing contract, which checks the due date and the allowance. When the period is due, 5.00 USDC goes from the subscriber's wallet to the merchant's payout address; a call before the due date is refused with error 5.","nodes":[{"id":"call","label":"charge()","icon":"ui:terminal","meta":"anyone","at":[0.14,0.5],"atCompact":[0.5,0.13]},{"id":"c","label":"Contract","icon":"si:stellar","meta":"checks due date","at":[0.46,0.5],"atCompact":[0.5,0.44]},{"id":"ok","label":"Paid","icon":"ui:check","done":true,"meta":"5.00 USDC to payout","at":[0.8,0.28],"atCompact":[0.26,0.8]},{"id":"no","label":"Refused","icon":"ui:x","meta":"#5, not due","at":[0.8,0.72],"atCompact":[0.74,0.8]}],"edges":[{"from":"call","to":"c"},{"from":"c","to":"ok","curve":"elbow"},{"from":"c","to":"no","curve":"elbow","idle":true}]}</script></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RULES: six rules as rows beside the contract's own records from the testnet demo -->
+  <section class="section g2m" id="rules" aria-labelledby="rules-h">
+    <div class="wrap">
+      <div class="grid grid--top fill">
+        <div class="span-5">
+          <h2 id="rules-h">Rules the Standing contract enforces</h2>
+          <ul class="rows rules">
+            <li><span class="rows__name">One charge a period</span><span class="rows__value">#5 NotDue</span><p>Early calls fail; missed periods are skipped.</p></li>
+            <li><span class="rows__name">A fixed price</span><span class="rows__value">no setter</span><p>A new price means a new plan.</p></li>
+            <li><span class="rows__name">The cap before you sign</span><span class="rows__value">≤ 120</span><p>Price × periods, 120 periods at most.</p></li>
+            <li><span class="rows__name">Cancel at any time</span><span class="rows__value">#4</span><p>Allowance set to 0 in the same transaction.</p></li>
+            <li><span class="rows__name">Failed charges on record</span><span class="rows__value">PastDue</span><p>Past due; retries a quarter period apart.</p></li>
+            <li><span class="rows__name">No funds in the contract</span><span class="rows__value">0</span><p>Wallet to payout address, never held.</p></li>
+          </ul>
+        </div>
+        <div class="frame frame--split frame--lit frame--fill span-6 start-7">
+          <div class="ui ui-rec rec" role="img" aria-label="The contract's records for demo plan 1 on testnet: amount 1 XLM, period 60 seconds, 3 cycles, 2 periods paid, status cancelled, allowance 0, contract balance 0">
+            <div class="rec__bar"><img src="assets/icons/stellar.svg" alt="" width="16" height="14" loading="lazy"><b>Contract records</b><span class="ui-spacer"></span><span>testnet</span></div>
+            <div class="rec__sec">
+              <p class="rec__h">Plan 1 <span>set once by create_plan</span></p>
+              <dl>
+                <div><dt>name</dt><dd>"Demo plan: 1 XLM / minute"</dd><dd></dd></div>
+                <div class="is-key"><dt>amount</dt><dd>10000000</dd><dd>1 XLM, fixed</dd></div>
+                <div><dt>period</dt><dd>60</dd><dd>seconds</dd></div>
+              </dl>
+            </div>
+            <div class="rec__sec">
+              <p class="rec__h">Subscription 1 <span>after cancel</span></p>
+              <dl>
+                <div><dt>cycles</dt><dd>3</dd><dd>cap 3 XLM</dd></div>
+                <div><dt>periods_paid</dt><dd>2</dd><dd>periods 1 and 2</dd></div>
+                <div class="is-key"><dt>status</dt><dd>Cancelled</dd><dd>later charges: #4</dd></div>
+              </dl>
+            </div>
+            <div class="rec__sec">
+              <p class="rec__h">Token <span>XLM, SEP-41</span></p>
+              <dl>
+                <div class="is-key"><dt>allowance</dt><dd>0</dd><dd>set by cancel</dd></div>
+                <div><dt>contract balance</dt><dd>0</dd><dd>never holds funds</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EVIDENCE (the dark band): the demo plan's six calls, each row linked to stellar.expert, both refusals included -->
+  <section class="section ground-inverse" id="evidence" aria-labelledby="evidence-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="evidence-h">Demo plan 1 on Stellar testnet</h2>
+        <p class="span-6 start-7 t-lead muted">Six calls on the live contract, both refusals included. Each row opens on stellar.expert.</p>
+      </div>
+      <div class="ui ui-ledger ledger">
+        <div class="ledger__bar">
+          <span class="ic-tile"><img src="assets/icons/stellar.svg" alt="" width="20" height="17" loading="lazy"></span>
+          <span>Contract</span>
+          <span class="addr">CC3G LBPG 34VB OKME LRBJ VLSS GBGG P52K YUJX FQPE ADAK XKSD URE5 LHLC</span>
+        </div>
+        <table>
+          <thead><tr><th scope="col">Call</th><th scope="col">What happened</th><th scope="col">Result</th><th scope="col"><span class="sr-only">Proof</span></th></tr></thead>
+          <tbody>
+            <tr><td>create_plan</td><td>The merchant publishes “Demo plan: 1 XLM / minute”, 3 periods.</td><td><span class="res">Plan 1</span></td><td><a class="tx" href="https://stellar.expert/explorer/testnet/tx/319bad12fde2e1d3924ebef6dba1a2b5073fb6ef2469ff7681a519f1d22fa41e" target="_blank" rel="noopener">Transaction <span class="addr">319b ad12</span><svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a></td></tr>
+            <tr><td>subscribe</td><td>The subscriber signs once: a 3 XLM cap, period 1 paid.</td><td><span class="res">1 XLM paid</span></td><td><a class="tx" href="https://stellar.expert/explorer/testnet/tx/e9bf3ef8577a522e2c6fc58f20cfedd64e41d031f7740fd1ecbcb4e400c97cb2" target="_blank" rel="noopener">Transaction <span class="addr">e9bf 3ef8</span><svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a></td></tr>
+            <tr><td>charge</td><td>Called before period 2 starts.</td><td><span class="res is-no">Refused <code>Error(Contract, #5)</code></span></td><td><a class="tx" href="https://stellar.expert/explorer/testnet/contract/CC3GLBPG34VBOKMELRBJVLSSGBGGP52KYUJXFQPEADAKXKSDURE5LHLC" target="_blank" rel="noopener"><span class="tx__pre">No transaction, see </span><span class="tx__c">contract</span><svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a></td></tr>
+            <tr><td>charge</td><td>Period 2, called by a third party.</td><td><span class="res">1 XLM paid</span></td><td><a class="tx" href="https://stellar.expert/explorer/testnet/tx/b48cf56154e2b67ed4d6c1a5b7c4d84b3c436de9f125a36e10651995ec3a6175" target="_blank" rel="noopener">Transaction <span class="addr">b48c f561</span><svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a></td></tr>
+            <tr><td>cancel</td><td>The subscriber cancels. The allowance is now 0.</td><td><span class="res">Cancelled</span></td><td><a class="tx" href="https://stellar.expert/explorer/testnet/tx/82aa18586abdd6f51377d5a4575aa632b34a6c0b6c5b292f399cbd1bef591d87" target="_blank" rel="noopener">Transaction <span class="addr">82aa 1858</span><svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a></td></tr>
+            <tr><td>charge</td><td>Called after the cancel.</td><td><span class="res is-no">Refused <code>Error(Contract, #4)</code></span></td><td><a class="tx" href="https://stellar.expert/explorer/testnet/contract/CC3GLBPG34VBOKMELRBJVLSSGBGGP52KYUJXFQPEADAKXKSDURE5LHLC" target="_blank" rel="noopener"><span class="tx__pre">No transaction, see </span><span class="tx__c">contract</span><svg viewBox="0 0 12 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a></td></tr>
+          </tbody>
+        </table>
+        <div class="ledger__foot"><span><b>14 contract unit tests</b>, one of them 400 random steps that check the contract never holds funds.</span><span class="ledger__lim">Testnet only. Not audited.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BUILD (split-text-left): the merchant's side in code: create_plan with the TypeScript client -->
+  <section class="section" id="build" aria-labelledby="build-h">
+    <div class="wrap">
+      <div class="grid grid--top fill">
+        <div class="span-5 stack-6">
+          <h2 id="build-h">Create a plan from TypeScript</h2>
+          <p class="t-lead">One call publishes the plan: price, token, period and name. After that it never changes. Your keeper, a cron job or anyone else calls charge when a period is due.</p>
+          <ul class="facts">
+            <li>SEP-41 approve and transfer_from: USDC or any Stellar asset contract.</li>
+            <li>Fees are a fraction of a cent; ledgers close in about 5 seconds.</li>
+            <li>REST, server-sent events and webhooks for your back end.</li>
+          </ul>
+          <ul class="tools" aria-label="Built with">
+            <li><img data-icon="si:stellar" src="assets/icons/stellar.svg" alt="" width="24" height="21" loading="lazy">Stellar</li>
+            <li><img data-icon="typescript" src="assets/icons/typescript.svg" alt="" width="24" height="24" loading="lazy">TypeScript</li>
+            <li><img data-icon="rust" class="ic-ink" src="assets/icons/rust.svg" alt="" width="24" height="24" loading="lazy">Rust</li>
+          </ul>
+        </div>
+        <div class="frame frame--split frame--lit frame--fill span-6 start-7" data-visual>
+          <div class="stage stage--fade-b"><div class="at-rise to-edge" style="--ay: 40px" data-ui-loop>
+            <div class="ui ui-panel ui-code" data-ui="code">
+              <div class="ui-code__tabs">
+                <span class="ui-code__tab is-on"><i class="ui-code__lang">TS</i>plan.ts</span>
+                <span class="ui-code__tab"><i class="ui-code__lang">TS</i>keeper.ts</span>
+                <span class="ui-spacer"></span>
+                <span class="ui-chip ui-chip--plain ui-code__chip" data-code-chip>testnet</span>
+              </div>
+              <pre class="ui-code__pre"><code><span class="ui-code__ln" data-n="1"><span class="k">import</span> { Client, Networks } <span class="k">from</span> <span class="s">"@standing/billing-client"</span>;</span>
+<span class="ui-code__ln" data-n="2"> </span>
+<span class="ui-code__ln" data-n="3"><span class="k">const</span> billing = <span class="k">new</span> <span class="f">Client</span>({</span>
+<span class="ui-code__ln" data-n="4">  contractId:</span>
+<span class="ui-code__ln" data-n="5">    <span class="s">"CC3GLBPG34VBOKMELRBJVLSSGBGGP52KYUJXFQPEADAKXKSDURE5LHLC"</span>,</span>
+<span class="ui-code__ln" data-n="6">  networkPassphrase: Networks.TESTNET,</span>
+<span class="ui-code__ln" data-n="7">  rpcUrl: <span class="s">"https://soroban-testnet.stellar.org"</span>,</span>
+<span class="ui-code__ln" data-n="8">});</span>
+<span class="ui-code__ln" data-n="9"> </span>
+<span class="ui-code__ln" data-n="10"><span class="k">const</span> tx = <span class="k">await</span> billing.<span class="f">create_plan</span>({</span>
+<span class="ui-code__ln" data-n="11">  merchant, payout, token: usdc,</span>
+<span class="ui-code__ln is-mark" data-n="12">  amount: <span class="n">50_000_000n</span>,  <span class="c">// 5.00 USDC</span></span>
+<span class="ui-code__ln" data-n="13" data-note="The period in seconds: 30 days.">  period: <span class="n">2_592_000n</span>,</span>
+<span class="ui-code__ln" data-n="14" data-note="The plan is fixed from here on.">  name: <span class="s">"Pro plan"</span>,</span>
+<span class="ui-code__ln" data-n="15">});</span>
+<span class="ui-code__ln" data-n="16"><span class="k">await</span> tx.<span class="f">signAndSend</span>();</span>
+<span class="ui-code__ln" data-n="17"> </span>
+<span class="ui-code__ln" data-n="18"><span class="c">// later, from any account, once a period is due</span></span>
+<span class="ui-code__ln" data-n="19"><span class="k">const</span> due = <span class="k">await</span> billing.<span class="f">is_due</span>({ subscription_id: <span class="n">1n</span> });</span>
+<span class="ui-code__ln" data-n="20"><span class="k">if</span> (due.result) {</span>
+<span class="ui-code__ln" data-n="21">  <span class="k">const</span> c = <span class="k">await</span> billing.<span class="f">charge</span>({ subscription_id: <span class="n">1n</span> });</span>
+<span class="ui-code__ln" data-n="22">  <span class="k">await</span> c.<span class="f">signAndSend</span>();</span>
+<span class="ui-code__ln" data-n="23">}</span></code></pre>
+              <div class="ui-code__hint" data-code-hint><span class="ui-dot"></span><span data-code-text>The price in base units: USDC has 7 decimals.</span></div>
+            </div>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Publish your first plan</h2><p class="t-lead">MIT licensed. Live on Stellar testnet, unaudited.</p></div>
+        <a class="btn btn--primary" href="#build">Create a plan<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">Standing</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="arc" aria-hidden="true"></span>Standing</a>
+          <p class="footer__lede">Recurring USDC billing on Stellar.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Subscribers</h3><ul><li><a href="#top">Subscribe screen</a></li><li><a href="#subscriptions">Your subscriptions</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Rules</h3><ul><li><a href="#who">Who may charge</a></li><li><a href="#rules">Six rules</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Testnet</h3><ul><li><a href="#evidence">Demo plan 1</a></li><li><a href="#evidence">Testnet steps</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Developers</h3><ul><li><a href="mailto:hello@standing.example">Email us</a></li><li><a href="#build">TypeScript client</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Standing &nbsp; MIT licence &nbsp; Testnet only, unaudited</span>
+        <div class="socials"></div>
+        <span class="credits">Product names and logos are trademarks of their owners</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="assets/diagrams/mount.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

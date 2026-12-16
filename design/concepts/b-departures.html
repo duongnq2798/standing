@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standing — Concept B · Departures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --board: #0E2440;     /* station board blue */
+    --panel: #15314F;
+    --tile: #1E3D60;
+    --chalk: #F1ECE0;     /* flap lettering, 13:1 on board */
+    --dim: #A9B8C9;       /* 7.4:1 on board */
+    --ontime: #57D39A;
+    --late: #FFB524;
+    --gone: #FF6B5E;
+    --rail: #3E5E82;
+    --sans: "Overpass", system-ui, sans-serif;
+    --mono: "Overpass Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--board); color: var(--chalk); }
+  body { margin: 0; font: 400 17px/1.6 var(--sans); }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--late); outline-offset: 3px; }
+  .wrap { max-width: 78rem; margin: 0 auto; padding: 0 24px; }
+
+  .proof { font: 400 13px/1.5 var(--mono); color: var(--dim); padding: 12px 0; border-bottom: 1px solid var(--rail); }
+  .proof a { color: var(--chalk); }
+  header.top { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .brand { display: flex; gap: 12px; align-items: center; font: 800 24px/1 var(--sans); text-decoration: none; letter-spacing: -0.01em; }
+  .brand .clock { width: 30px; height: 30px; }
+  nav a { margin-left: 28px; text-decoration: none; color: var(--dim); }
+  nav a.cta { color: var(--board); background: var(--late); padding: 10px 18px; border-radius: 6px; font-weight: 600; }
+
+  .hero { padding: 40px 0 28px; }
+  h1 { font: 800 clamp(48px, 7vw, 104px)/0.95 var(--sans); letter-spacing: -0.03em; margin: 0 0 20px; max-width: 13ch; text-wrap: balance; }
+  .lead { font-size: 21px; line-height: 1.5; color: var(--dim); max-width: 46ch; margin: 0 0 30px; }
+  .ctas { display: flex; gap: 14px; flex-wrap: wrap; }
+  .btn { padding: 15px 24px; border-radius: 6px; font: 600 17px/1 var(--sans); text-decoration: none; border: 2px solid var(--chalk); }
+  .btn.primary { background: var(--chalk); color: var(--board); }
+
+  /* ---------------- board ---------------- */
+  .board { margin: 56px 0 24px; background: #08182C; border-radius: 14px; padding: 22px; box-shadow: inset 0 0 0 1px var(--rail); }
+  .board-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; color: var(--dim); font: 400 14px/1 var(--mono); }
+  .board-head b { color: var(--chalk); font: 600 20px/1 var(--sans); }
+  .board-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0 8px; font: 600 clamp(11px, 1.1vw, 16px)/1 var(--mono); }
+  th { text-align: left; color: var(--dim); font: 400 13px/1 var(--mono); padding: 0 12px 4px; }
+  td { padding: 0 4px; }
+  .flaps { display: flex; gap: 3px; }
+  .f { position: relative; display: inline-grid; place-items: center; width: 1.2em; height: 1.75em; background: var(--tile); border-radius: 3px; color: var(--chalk); overflow: hidden; }
+  .f::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0,0,0,.55); }
+  .st-ontime .f { color: var(--ontime); }
+  .st-late .f { color: var(--late); }
+  .st-gone .f { color: var(--gone); }
+  tr.live td:first-child { position: relative; }
+  .tag { display: inline-block; font: 600 11px/1 var(--mono); padding: 5px 7px; border-radius: 4px; background: var(--ontime); color: #06301D; margin-left: 10px; vertical-align: middle; }
+  .board-note { color: var(--dim); font-size: 14px; margin: 6px 4px 0; }
+
+  /* ---------------- route card ---------------- */
+  .split { display: grid; grid-template-columns: 1fr 1.1fr; gap: 56px; align-items: center; padding: 80px 0; }
+  .split h2 { font: 800 clamp(34px, 4vw, 56px)/1 var(--sans); letter-spacing: -0.02em; margin: 0 0 16px; }
+  .split p { color: var(--dim); font-size: 19px; max-width: 42ch; }
+  .route { background: var(--chalk); color: var(--board); border-radius: 16px; padding: 30px; }
+  .route .from { display: flex; justify-content: space-between; align-items: center; }
+  .route .from b { font: 800 22px/1.2 var(--sans); }
+  .route .amt { font: 800 60px/1 var(--sans); letter-spacing: -0.02em; margin: 18px 0 2px; }
+  .route .every { color: #3A4C63; }
+  .line { position: relative; display: flex; justify-content: space-between; margin: 30px 0 10px; }
+  .line::before { content: ""; position: absolute; left: 7px; right: 7px; top: 7px; height: 3px; background: var(--board); }
+  .stop { position: relative; width: 17px; height: 17px; border-radius: 50%; background: var(--chalk); border: 3px solid var(--board); }
+  .stop.first { background: var(--board); }
+  .stop.end { border-radius: 3px; }
+  .stops-label { display: flex; justify-content: space-between; font: 400 12px/1.3 var(--mono); color: #3A4C63; }
+  .route dl { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 10px 20px; margin: 24px 0; padding-top: 20px; border-top: 1px solid #C9C2B2; }
+  .route dt { color: #3A4C63; }
+  .route dd { margin: 0; font: 600 15px/1.5 var(--mono); text-align: right; }
+  .hold { width: 100%; padding: 19px; border: 0; border-radius: 8px; background: var(--board); color: var(--chalk); font: 600 18px/1 var(--sans); cursor: pointer; position: relative; overflow: hidden; }
+  .hold::before { content: ""; position: absolute; inset: 0; background: var(--late); transform: scaleX(0); transform-origin: left; transition: transform 600ms linear; }
+  .hold:active::before { transform: scaleX(1); }
+  .hold span { position: relative; }
+  .route .fine { font-size: 13px; color: #3A4C63; margin: 12px 0 0; text-align: center; }
+
+  /* ---------------- rules ---------------- */
+  .rules { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--rail); }
+  .rule { padding: 30px 26px 40px 0; border-right: 1px solid var(--rail); }
+  .rule + .rule { padding-left: 26px; }
+  .rule:last-child { border-right: 0; }
+  .rule .code { font: 600 14px/1 var(--mono); }
+  .rule h3 { font: 800 22px/1.2 var(--sans); margin: 14px 0 8px; }
+  .rule p { margin: 0; color: var(--dim); font-size: 16px; }
+  footer { padding: 56px 0 40px; color: var(--dim); font-size: 14px; }
+
+  @media (max-width: 900px) {
+    .split, .rules { grid-template-columns: 1fr; }
+    .rule, .rule + .rule { padding: 24px 0; border-right: 0; border-bottom: 1px solid var(--rail); }
+    nav a:not(.cta) { display: none; }
+    .hide-sm { display: none; }
+  }
+  @media (max-width: 600px) {
+    .hide-xs { display: none; }
+    .board { padding: 16px 12px; }
+    .board-head { flex-direction: column; gap: 6px; }
+    table { font-size: 10px; }
+    .flaps { gap: 2px; }
+    .f { width: 1.1em; }
+    td { padding: 0 2px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .f.flip { animation: none; }
+    .hold::before { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="proof">Schedule enforced by contract <a href="https://stellar.expert/explorer/testnet/contract/CC3GLBPG34VBOKMELRBJVLSSGBGGP52KYUJXFQPEADAKXKSDURE5LHLC">CC3G…LHLC</a> · Stellar testnet · <a href="#limits">limits</a></div>
+  <header class="top">
+    <a class="brand" href="#"><svg class="clock" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="#F1ECE0" stroke-width="2.4"/><path d="M15 8v7l5 3" stroke="#FFB524" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>Standing</a>
+    <nav><a href="#how">How it works</a><a href="#docs">Docs</a><a class="cta" href="#start">Start billing</a></nav>
+  </header>
+
+  <section class="hero">
+    <h1>Every charge leaves on schedule.</h1>
+    <p class="lead">Recurring stablecoin billing on Stellar. You publish a timetable. Customers board once with a single signature, and the contract runs the line: one charge per period, never early, never twice.</p>
+    <div class="ctas"><a class="btn primary" href="#start">Publish a plan</a><a class="btn" href="#board">Watch the board</a></div>
+  </section>
+
+  <section class="board" id="board" aria-label="Upcoming and recent charges">
+    <div class="board-head"><b>Charges</b><span>Merchant board · times in your timezone</span></div>
+    <div class="board-scroll"><table>
+      <thead><tr><th class="hide-xs">Time</th><th>Plan</th><th class="hide-sm">Subscriber</th><th class="hide-xs">Amount</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <p class="board-note">Rows 1–3 are a design example. The row marked TESTNET is subscription #1 on the deployed contract: charged twice, then cancelled by the subscriber.</p>
+  </section>
+
+  <section class="split" id="start">
+    <div>
+      <h2>Your customer's ticket shows the whole line.</h2>
+      <p>Before they sign, they see every stop the plan can make and where it ends. Twelve stops means twelve charges at most. No hidden extension, no price change mid-route.</p>
+    </div>
+    <div class="route">
+      <div class="from"><b>Example: Nhà Sách Online</b><span style="font:600 13px var(--mono)">PRO</span></div>
+      <div class="amt">5.00 USDC</div>
+      <div class="every">departs every month · first charge today</div>
+      <div class="line" aria-hidden="true">
+        <span class="stop first"></span><span class="stop"></span><span class="stop"></span><span class="stop"></span><span class="stop"></span><span class="stop"></span><span class="stop"></span><span class="stop"></span><span class="stop"></span><span class="stop"></span><span class="stop"></span><span class="stop end"></span>
+      </div>
+      <div class="stops-label"><span>Today</span><span>12 charges, then the line ends</span></div>
+      <dl>
+        <dt>Most you can ever be charged</dt><dd>60.00 USDC</dd>
+        <dt>Charged today</dt><dd>5.00 USDC</dd>
+        <dt>Get off</dt><dd>any stop, from your wallet</dd>
+      </dl>
+      <button class="hold" type="button"><span>Hold to board</span></button>
+      <p class="fine">One wallet signature. Funds go straight to the merchant.</p>
+    </div>
+  </section>
+
+  <section class="rules" id="how">
+    <div class="rule"><span class="code" style="color:var(--ontime)">ON TIME</span><h3>One charge per period</h3><p>The contract refuses a charge before its time. Missed periods are skipped, not billed in bulk.</p></div>
+    <div class="rule"><span class="code" style="color:var(--chalk)">FIXED FARE</span><h3>Prices never change mid-route</h3><p>Plans are immutable. A new price is a new line the customer must choose.</p></div>
+    <div class="rule"><span class="code" style="color:var(--late)">DELAYED</span><h3>Failures are posted</h3><p>A low balance marks the subscription past due on-chain and retries on a fixed interval.</p></div>
+    <div class="rule"><span class="code" style="color:var(--gone)">CANCELLED</span><h3>Get off at any stop</h3><p>Cancelling zeroes the allowance in the same transaction.</p></div>
+  </section>
+
+  <footer id="limits">Testnet only. The contract is unaudited. No trackers, no cookies. Concept B — design comp, not the live product.</footer>
+</div>
+<script>
+  const rows = [
+    { t: "09:00", plan: "PRO MONTHLY", sub: "GA7Q…K2MD", amt: "5.00 USDC", st: "ON TIME", cls: "st-ontime" },
+    { t: "09:30", plan: "TEAM YEARLY", sub: "GC4W…P9XA", amt: "120.00 USDC", st: "DELAYED", cls: "st-late" },
+    { t: "10:15", plan: "NEWSLETTER", sub: "GDN2…7HQE", amt: "2.00 USDC", st: "ON TIME", cls: "st-ontime" },
+    { t: "SUB#1", plan: "DEMO 1XLM/MIN", sub: "GDGC…XQXR", amt: "1.00 XLM", st: "CANCELLED", cls: "st-gone", live: true },
+  ];
+  const W = { t: 5, plan: 13, sub: 9, amt: 11, st: 9 };
+  const pad = (v, n) => v.padEnd(n, " ").slice(0, n);
+  const cell = (text, n) => `<span class="flaps">${[...pad(text, n)].map(c =>
+    `<span class="f" data-c="${c}">${c === " " ? "&nbsp;" : c}</span>`).join("")}</span>`;
+  document.getElementById("rows").innerHTML = rows.map(r => `
+    <tr class="${r.live ? "live" : ""}">
+      <td class="hide-xs">${cell(r.t, W.t)}</td>
+      <td>${cell(r.plan, W.plan)}${r.live ? '<span class="tag">TESTNET</span>' : ""}</td>
+      <td class="hide-sm">${cell(r.sub, W.sub)}</td>
+      <td class="hide-xs">${cell(r.amt, W.amt)}</td>
+      <td class="${r.cls}">${cell(r.st, W.st)}</td>
+    </tr>`).join("");
+  // One orchestrated moment: the board flips once on load, then settles.
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#.:/";
+    document.querySelectorAll(".f").forEach((el, i) => {
+      const final = el.dataset.c, turns = 4 + (i % 9);
+      let k = 0;
+      el.textContent = "\u00a0";
+      const tick = () => {
+        if (k++ >= turns) { el.innerHTML = final === " " ? "&nbsp;" : final; return; }
+        el.textContent = glyphs[(i * 7 + k * 13) % glyphs.length];
+        setTimeout(tick, 70);
+      };
+      setTimeout(tick, 200 + (i % 40) * 18);
+    });
+  }
+</script>
+</body>
+</html>
