@@ -246,16 +246,18 @@ fn missed_periods_are_skipped_not_charged_in_bulk() {
 }
 
 #[test]
-fn exhausted_allowance_marks_past_due_and_rate_limits_retries() {
+fn revoked_allowance_marks_past_due_and_rate_limits_retries() {
     let t = T::new();
     let plan = t.plan(MONTH);
     let alice = t.customer(100 * PRICE);
-    let id = t.billing.subscribe(&alice, &plan, &2, &t.live_until());
+    let id = t.billing.subscribe(&alice, &plan, &12, &t.live_until());
 
     t.advance(MONTH);
-    assert!(t.billing.charge(&id)); // cycle 2 of 2
+    assert!(t.billing.charge(&id)); // period 2
+    // the subscriber revokes the allowance in their wallet, outside this contract
+    t.token.approve(&alice, &t.billing.address, &0, &0);
     t.advance(MONTH);
-    assert!(!t.billing.charge(&id)); // allowance used up
+    assert!(!t.billing.charge(&id));
 
     let s = t.sub(id);
     assert_eq!(s.status, Status::PastDue);
@@ -413,4 +415,33 @@ fn two_subscriptions_share_one_allowance_without_clobbering() {
 
     t.billing.cancel(&alice, &a, &t.live_until());
     assert_eq!(t.token.allowance(&alice, &t.billing.address), 0);
+}
+
+#[test]
+fn a_finished_subscription_cannot_spend_another_subscriptions_allowance() {
+    // The allowance is shared, so the token alone no longer stops a subscription that has used all its
+    // periods: the contract must refuse a charge past `cycles`.
+    let t = T::new();
+    let plan = t.plan(MONTH);
+    let alice = t.customer(100 * PRICE);
+    let short = t.billing.subscribe(&alice, &plan, &1, &t.live_until());
+    let long = t.billing.subscribe(&alice, &plan, &12, &t.live_until());
+    assert_eq!(t.token.allowance(&alice, &t.billing.address), 11 * PRICE);
+
+    t.advance(MONTH);
+    assert!(!t.billing.is_due(&short));
+    assert_eq!(t.billing.try_charge(&short), Err(Ok(err(Error::SubscriptionComplete))));
+    assert_eq!(t.token.allowance(&alice, &t.billing.address), 11 * PRICE);
+    assert!(t.billing.charge(&long));
+}
+
+#[test]
+fn credited_periods_count_toward_the_cap() {
+    let t = T::new();
+    let plan = t.plan(MONTH);
+    let alice = t.customer(100 * PRICE);
+    let id = t.billing.subscribe(&alice, &plan, &2, &t.live_until());
+    t.billing.credit_period(&id);
+    t.advance(3 * MONTH);
+    assert_eq!(t.billing.try_charge(&id), Err(Ok(err(Error::SubscriptionComplete))));
 }

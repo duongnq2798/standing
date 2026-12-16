@@ -108,7 +108,7 @@ function Dashboard({ account, canAct, guest, k }: { account: string; canAct: boo
         ].map(([label, value, note]) => (
           <div key={label} className="bg-bg p-4 sm:p-5">
             <dt className="text-small text-muted">{label}</dt>
-            <dd className="mt-2 text-title tnum break-words">{value ?? <Skeleton className="h-7 w-32" />}</dd>
+            <dd className="mt-2 text-title tnum break-words">{value ?? <Skeleton className="h-[1lh] w-32 max-w-full" />}</dd>
             <dd className="mt-1 text-caption text-muted">{note}</dd>
           </div>
         ))}

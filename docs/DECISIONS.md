@@ -76,3 +76,19 @@ First on-chain `subscribe` failed with `Error(Auth, InvalidAction)`. The contrac
 **Why.** Rebuilding the landing in React would re-open a design that already passed its gate. The app screens need state, signing and live data, which the static kit does not give.
 
 **Cost if wrong.** Two style systems, the kit's for the landing and Tailwind tokens for the app. Both use the same palette and fonts.
+
+## D-013 — A charge past the allowed periods is refused by the contract (2026-12-16)
+
+**Problem.** D-011 made the token allowance shared across a subscriber's subscriptions. Before that, the allowance was the only thing stopping a subscription after its last allowed period. `charge` never compared `periods_paid` with `cycles`. Once the allowance was shared, a subscription that had used all its periods could still be charged, and the money came out of another subscription's share. Found while writing the security review, before anyone else used the deployment.
+
+**Fix.**
+- `charge` and `credit_period` refuse with a new error, `#13 SubscriptionComplete`, once `periods_paid >= cycles`.
+- `is_due` reports false for a finished subscription.
+- Credited periods count toward the cap.
+
+**Evidence.**
+- Two new tests (17 contract tests in all). One older test had relied on charging past `cycles` to exhaust the allowance; it now revokes the allowance instead.
+- Redeployed as `CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV`.
+- On testnet, a third charge on a 2-period subscription was refused with `#13`, and the other subscription's 55 XLM stayed in place. The same run also recorded a failed charge and its recovery. Transactions are in `README.md`.
+
+**Cost if wrong.** None to users: the check only removes charges no customer agreed to. Clients map `#13` to "Every period this subscription allowed has been paid".

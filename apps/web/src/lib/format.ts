@@ -66,6 +66,7 @@ const ERRORS: Record<number, { name: string; title: string; hint: string }> = {
   10: { name: "NameTooLong", title: "The plan name is too long", hint: "Keep the name to 64 characters." },
   11: { name: "NotAllowed", title: "This account cannot do that", hint: "Only the subscriber or the plan's merchant can cancel; only the merchant can archive." },
   12: { name: "Overflow", title: "The amounts are too large", hint: "Lower the price or the number of periods." },
+  13: { name: "SubscriptionComplete", title: "Every period this subscription allowed has been paid", hint: "Nothing more can be charged. The customer can subscribe again to continue." },
 };
 
 /** The contract error number inside a simulation or submit error, or null. */

@@ -65,13 +65,13 @@ export function Portal() {
           <ErrorBox error={{ code: null, title: "The indexer is not reachable", hint: "This list is read from the keeper. Start it, then try again." }} onRetry={() => void refresh()} />
         </div>
       )}
-      {k.phase === "ready" && subs.length > 0 && (
-        <p className="mt-6 text-lead">
-          {live.length === 0 ? "Nothing can be charged to this account right now." : `${live.length} ${live.length === 1 ? "subscription" : "subscriptions"} can still charge this account.`}
-        </p>
-      )}
-
-      <div className="mt-8 max-w-3xl space-y-4">
+      {/* the summary lives inside the list, so nothing above the list changes height when the data arrives */}
+      <div className="mt-6 max-w-3xl space-y-4">
+        {k.phase === "ready" && subs.length > 0 && (
+          <p className="pb-4 text-lead">
+            {live.length === 0 ? "Nothing can be charged to this account right now." : `${live.length} ${live.length === 1 ? "subscription" : "subscriptions"} can still charge this account.`}
+          </p>
+        )}
         {k.phase === "loading" ? (
           <>
             <Skeleton className="h-48" />
@@ -177,7 +177,7 @@ function SubCard({ s, plan, now, canAct, account }: { s: Subscription; plan: Pla
           ) : (
             <div>
               <p className="max-w-[60ch] text-small">
-                Cancelling stops every future charge and sets the allowance to 0 in the same call. Periods already paid stay paid. It cannot be undone; subscribe again to restart.
+                Cancelling stops every future charge and removes what this subscription could still take from your allowance, in the same call. Periods already paid stay paid. It cannot be undone; subscribe again to restart.
               </p>
               <div className="mt-3 flex flex-wrap items-start gap-3">
                 <HoldButton tone="danger" busy={tx.busy} onConfirm={() => (setBefore(s.allowance), void tx.run("Subscription cancelled", (on) => chain().then((c) => c.cancel({ caller: account, subscriptionId: BigInt(s.id) }, on))))}>
@@ -200,7 +200,7 @@ function SubCard({ s, plan, now, canAct, account }: { s: Subscription; plan: Pla
         <div className="mt-5">
           <Receipt title={`Subscription ${s.id} is cancelled`} hash={tx.receipt.hash} ledger={tx.receipt.ledger}>
             <p>
-              Allowance: <span className="tnum">{formatAmount(before)}</span> → <span className="tnum">0.00</span> {sym}. A later charge is refused with #4 SubscriptionCancelled.
+              What it could still take: <span className="tnum">{formatAmount(before)}</span> → <span className="tnum">0.00</span> {sym}. A later charge is refused with #4 SubscriptionCancelled.
             </p>
           </Receipt>
         </div>

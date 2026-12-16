@@ -6,6 +6,7 @@ const items: Array<[string, string]> = [
   ["The allowance expires", "Your signature sets a token allowance that ends about 170 days ahead, the furthest the network allows. It is shared by your subscriptions in that token. A subscription that runs longer stops charging when it ends, until you subscribe again."],
   ["Charges need someone to send them", "The contract never acts on its own. A charge happens when any account sends it once a period has started. The keeper does this here; if no one does, the period is simply charged later."],
   ["The indexer can fall behind", "Lists and dashboards come from the keeper, which reads contract events. If it is down, the screens say so; the chain stays the source of truth, and every receipt links to it."],
+  ["Your wallet can still revoke", "You can lower or remove the allowance in your wallet at any time. The next charge then fails, the subscription shows past due, and it is retried later. \"Can still take\" on your list is what a subscription may take under its cap, not the token's live allowance."],
   ["Prices are per plan, fixed", "A published plan cannot change its price, period, token or payout address. Merchants archive a plan and publish a new one instead."],
   ["Token support", "Publishing offers XLM and Circle's USDC on testnet. The contract accepts any Stellar asset contract; other tokens need their contract id added to the app."],
   ["What Standing can see", "No trackers, no cookies. The app keeps only the connected address in memory. Your keys stay in your wallet."],

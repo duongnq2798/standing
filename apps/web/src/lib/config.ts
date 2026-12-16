@@ -5,7 +5,7 @@ export const config = {
   network: "testnet" as const,
   networkPassphrase: (env.VITE_NETWORK_PASSPHRASE as string | undefined) ?? "Test SDF Network ; September 2015",
   rpcUrl: (env.VITE_RPC_URL as string | undefined) ?? "https://soroban-testnet.stellar.org",
-  contractId: (env.VITE_CONTRACT_ID as string | undefined) ?? "CACOYEDJXWLT6GHW3UTT2WZJ7A5YPPSI5NUOD5GFH6P7IE4HHRK7ACDO",
+  contractId: (env.VITE_CONTRACT_ID as string | undefined) ?? "CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV",
   keeperUrl: ((env.VITE_KEEPER_URL as string | undefined) ?? "http://localhost:8787").replace(/\/$/, ""),
   explorer: "https://stellar.expert/explorer/testnet",
   /** The demo plan on the testnet deployment: 1 XLM a minute. */

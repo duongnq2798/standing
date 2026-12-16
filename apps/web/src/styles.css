@@ -31,8 +31,8 @@
   --color-transparent: transparent;
   --color-current: currentColor;
 
-  --font-sans: "Host Grotesk Variable", "Host Grotesk", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --font-sans: "Host Grotesk Variable", "Host Grotesk Fallback", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono Fallback", ui-monospace, Menlo, Consolas, monospace;
 
   --radius-*: initial;
   --radius-xs: 2px;
@@ -97,4 +97,23 @@
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 120ms !important; transition-property: opacity, color, background-color !important; }
+}
+
+/* Fallback faces sized to the real fonts' metrics (measured with fontTools against Arial and Courier New),
+   so the text does not move when the web fonts arrive. */
+@font-face {
+  font-family: "Host Grotesk Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Helvetica");
+  size-adjust: 107.26%;
+  ascent-override: 94.63%;
+  descent-override: 29.37%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Courier New"), local("Courier");
+  size-adjust: 99.98%;
+  ascent-override: 102.02%;
+  descent-override: 30%;
+  line-gap-override: 0%;
 }

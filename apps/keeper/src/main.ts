@@ -22,8 +22,8 @@ import { deliver } from "./webhooks.js";
 const env = process.env;
 const cfg = {
   rpcUrl: env.RPC_URL ?? "https://soroban-testnet.stellar.org",
-  contractId: env.CONTRACT_ID ?? "CACOYEDJXWLT6GHW3UTT2WZJ7A5YPPSI5NUOD5GFH6P7IE4HHRK7ACDO",
-  startLedger: Number(env.START_LEDGER ?? 6274554),
+  contractId: env.CONTRACT_ID ?? "CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV",
+  startLedger: Number(env.START_LEDGER ?? 6275150),
   networkPassphrase: env.NETWORK_PASSPHRASE ?? Networks.TESTNET,
   port: Number(env.PORT ?? 8787),
   dbPath: env.DB_PATH ?? "keeper.db",

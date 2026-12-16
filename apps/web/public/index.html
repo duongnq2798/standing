@@ -306,7 +306,7 @@
 .ed pre code { font: inherit; }
 .ed .ln { display: block; padding-left: 52px; position: relative; white-space: pre; }
 .ed .ln::before { content: attr(data-n); position: absolute; left: 0; width: 36px; text-align: right; color: #4d4f55; }
-.ed .tk-k { color: #ff8f73; } .ed .tk-s { color: #9fd08a; } .ed .tk-f { color: #8fb2ff; } .ed .tk-c { color: #6f7177; } .ed .tk-n { color: #f0c674; }
+.ed .tk-k { color: #ff8f73; } .ed .tk-s { color: #9fd08a; } .ed .tk-f { color: #8fb2ff; } .ed .tk-c { color: #8a8c92; } .ed .tk-n { color: #f0c674; }
 @media (max-width: 1279px) { .ed .ln--xl { display: none; } }
 @media (max-width: 639px) { .ed { font-size: 11.5px; } .ed .ln--sm { display: none; } .ed .ln { padding-left: 40px; } .ed .ln::before { width: 26px; } .ed pre { padding-right: 52px; } }
 .ed .ln.is-mark { background: rgb(143 178 255 / .08); box-shadow: inset 2px 0 0 #8fb2ff; }
@@ -645,7 +645,7 @@
                     <button type="button" data-step="1" aria-label="One period more"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7M6 2.5v7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
                   </span></dd></div>
                 <div><dt>Paid when you sign</dt><dd class="num">5.00 USDC, period 1</dd></div>
-                <div class="sub__addr"><dt>Allowance approved to contract</dt><dd class="addr">CACO YEDJ XWLT 6GHW 3UTT 2WZJ 7A5Y PPSI 5NUO D5GF H6P7 IE4H HRK7 ACDO</dd></div>
+                <div class="sub__addr"><dt>Allowance approved to contract</dt><dd class="addr">CAYU ZGTE JIRL SMCT DRTB 57R7 XYB4 LXSS V74P NTBQ LKIN NTV7 THD5 3WIV</dd></div>
               </dl>
             </div>
             <div class="sub__cap">
@@ -761,7 +761,7 @@
                   <div class="term__bar"><i></i><i></i><i></i><span>keeper · testnet</span></div>
                   <div class="term__body">
                     <div><span class="p">$</span> stellar contract invoke \</div>
-                    <div>  --id <span class="y">CACO…ACDO</span> \</div>
+                    <div>  --id <span class="y">CAYU…3WIV</span> \</div>
                     <div>  --source <span class="y">GDMS…M7QA</span> \</div>
                     <div>  -- charge --subscription_id 1</div>
                     <div data-step><span class="d">simulating…</span> is_due <span class="g">true</span></div>
@@ -828,7 +828,7 @@
         <ul class="rules span-6">
           <li><h3>1 charge per billing period</h3><p>Early calls fail. Missed periods are skipped, never billed in bulk.</p><code>charge() too early<br><em>Error(Contract, #5) NotDue</em></code></li>
           <li><h3>The price is locked</h3><p>A new price needs a new plan, and each customer subscribes to it themselves.</p><code>no update call exists<br><em>publish a new plan</em></code></li>
-          <li><h3>The price cap is shown before signing</h3><p>Price times periods, at most 120 periods: the most a customer can pay.</p><code>subscribe(cycles: 121)<br><em>Error(Contract, #9) InvalidCycles</em></code></li>
+          <li><h3>The price cap is shown before signing</h3><p>Price times periods, at most 120 periods: the most a customer can pay. A charge after the last period fails.</p><code>charge() after the last period<br><em>Error(Contract, #13) SubscriptionComplete</em></code></li>
           <li><h3>Customers cancel at any time</h3><p>Its share of the allowance is removed in the same transaction; later charges fail.</p><code>charge() after cancel<br><em>Error(Contract, #4) SubscriptionCancelled</em></code></li>
           <li><h3>Failed billing is recorded</h3><p>A low balance marks it past due. Retries wait a quarter period, at most a day, and take one period.</p><code>charge() inside the wait<br><em>Error(Contract, #6) RetryTooSoon</em></code></li>
         </ul>
@@ -861,18 +861,18 @@
         <h2 id="evidence-h">Every Stellar testnet call, step by step</h2>
       </div>
       <div class="ev__head">
-        <span class="ev__contract"><img loading="lazy" decoding="async" class="ic ic-24" data-icon="si:stellar" src="assets/icons/stellar.svg" alt="Stellar" width="24" height="21">Contract <a class="link" href="https://stellar.expert/explorer/testnet/contract/CACOYEDJXWLT6GHW3UTT2WZJ7A5YPPSI5NUOD5GFH6P7IE4HHRK7ACDO"><code>CACOYEDJ…7ACDO</code></a></span>
-        <span class="t-small muted">16 December 2026, 04:47 to 05:07 UTC</span>
+        <span class="ev__contract"><img loading="lazy" decoding="async" class="ic ic-24" data-icon="si:stellar" src="assets/icons/stellar.svg" alt="Stellar" width="24" height="21">Contract <a class="link" href="https://stellar.expert/explorer/testnet/contract/CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV"><code>CAYUZGTE…7ACDO</code></a></span>
+        <span class="t-small muted">16 December 2026, 05:43 to 05:51 UTC</span>
       </div>
       <table class="ev">
         <thead><tr><th scope="col">Call</th><th scope="col">Sent by</th><th scope="col">Result</th><th scope="col" class="col-ledger">Ledger</th><th scope="col">On stellar.expert</th></tr></thead>
         <tbody>
-          <tr><td class="step">create_plan</td><td class="by">Merchant <code>GDRO…M55B</code></td><td><span class="res"><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span>Plan #1, “Demo plan: 1 XLM / minute”</span></td><td class="col-ledger num">6274554</td><td><a class="link" href="https://stellar.expert/explorer/testnet/tx/d3d116b37333c35889313fa35b72975560eeda016d1b5b819bd7d24c550bcc15"><code>d3d116b3…cc15</code></a></td></tr>
-          <tr><td class="step">subscribe</td><td class="by">Customer <code>GDGC…XQXR</code>, in the app</td><td><span class="res"><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span>3 periods approved, period 1 paid</span></td><td class="col-ledger num">6274780</td><td><a class="link" href="https://stellar.expert/explorer/testnet/tx/4db96c72591a0ddf3079b7724a18cf6a5dc2d1d5f1f0257e2dbe3ddadf087c94"><code>4db96c72…7c94</code></a></td></tr>
-          <tr class="is-rej"><td class="step">charge</td><td class="by">Too early</td><td><span class="res"><span class="no"><svg viewBox="0 0 12 12"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5"/></svg></span>Rejected: <code class="mono">Error(Contract, #5)</code></span></td><td class="col-ledger muted">No transaction</td><td><a class="link" href="https://stellar.expert/explorer/testnet/contract/CACOYEDJXWLT6GHW3UTT2WZJ7A5YPPSI5NUOD5GFH6P7IE4HHRK7ACDO">Contract page</a></td></tr>
-          <tr><td class="step">charge</td><td class="by">Keeper <code>GDMS…M7QA</code></td><td><span class="res"><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span>Period 2, 1 XLM to the merchant</span></td><td class="col-ledger num">6274795</td><td><a class="link" href="https://stellar.expert/explorer/testnet/tx/972b11bbda49107d05968c4bafc1b2af3c15668ba8d38a6c8d267e10e48e011a"><code>972b11bb…011a</code></a></td></tr>
-          <tr><td class="step">cancel</td><td class="by">Customer <code>GDGC…XQXR</code>, in the app</td><td><span class="res"><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span>Cancelled; this subscription’s share of the allowance removed</span></td><td class="col-ledger num">6274798</td><td><a class="link" href="https://stellar.expert/explorer/testnet/tx/e88f360359de0e322a4582584924b79549a4d643e45c4ccc6f95d183f9358734"><code>e88f3603…8734</code></a></td></tr>
-          <tr class="is-rej"><td class="step">charge</td><td class="by">After cancel</td><td><span class="res"><span class="no"><svg viewBox="0 0 12 12"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5"/></svg></span>Rejected: <code class="mono">Error(Contract, #4)</code></span></td><td class="col-ledger muted">No transaction</td><td><a class="link" href="https://stellar.expert/explorer/testnet/contract/CACOYEDJXWLT6GHW3UTT2WZJ7A5YPPSI5NUOD5GFH6P7IE4HHRK7ACDO#history">Contract history</a></td></tr>
+          <tr><td class="step">create_plan</td><td class="by">Merchant <code>GDRO…M55B</code></td><td><span class="res"><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span>Plan #1, “Demo plan: 1 XLM / minute”</span></td><td class="col-ledger num">6275228</td><td><a class="link" href="https://stellar.expert/explorer/testnet/tx/d550a15a26e5b8e2652b8b0289ec66abad3a156bb73a95b72dfabc8cb4d38021"><code>d550a15a…8021</code></a></td></tr>
+          <tr><td class="step">subscribe</td><td class="by">Customer <code>GDGC…XQXR</code>, in the app</td><td><span class="res"><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span>3 periods approved, period 1 paid</span></td><td class="col-ledger num">6275310</td><td><a class="link" href="https://stellar.expert/explorer/testnet/tx/c9c263a91d42c436776433d8539738f6db51badba9693595925d7c666656b618"><code>c9c263a9…b618</code></a></td></tr>
+          <tr class="is-rej"><td class="step">charge</td><td class="by">Too early</td><td><span class="res"><span class="no"><svg viewBox="0 0 12 12"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5"/></svg></span>Rejected: <code class="mono">Error(Contract, #5)</code></span></td><td class="col-ledger muted">No transaction</td><td><a class="link" href="https://stellar.expert/explorer/testnet/contract/CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV">Contract page</a></td></tr>
+          <tr><td class="step">charge</td><td class="by">Keeper <code>GDMS…M7QA</code></td><td><span class="res"><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span>Period 2, 1 XLM to the merchant</span></td><td class="col-ledger num">6275325</td><td><a class="link" href="https://stellar.expert/explorer/testnet/tx/e4a5185efb1a2fe8331416f5231ebd0803cf6574de1d5327643c96231feb7897"><code>e4a5185e…7897</code></a></td></tr>
+          <tr><td class="step">cancel</td><td class="by">Customer <code>GDGC…XQXR</code>, in the app</td><td><span class="res"><span class="ok"><svg viewBox="0 0 12 12"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg></span>Cancelled; this subscription’s share of the allowance removed</span></td><td class="col-ledger num">6275328</td><td><a class="link" href="https://stellar.expert/explorer/testnet/tx/7d354ab2cf57f98dbc5a3e591402d5542e716a06874ed5be00a23f9fd7f35ad5"><code>7d354ab2…5ad5</code></a></td></tr>
+          <tr class="is-rej"><td class="step">charge</td><td class="by">After cancel</td><td><span class="res"><span class="no"><svg viewBox="0 0 12 12"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5"/></svg></span>Rejected: <code class="mono">Error(Contract, #4)</code></span></td><td class="col-ledger muted">No transaction</td><td><a class="link" href="https://stellar.expert/explorer/testnet/contract/CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV#history">Contract history</a></td></tr>
         </tbody>
       </table>
       <p class="ev__foot">Rejected calls fail in simulation and leave no transaction. Every other row opens on stellar.expert.</p>
@@ -959,7 +959,7 @@
         </div>
         <div class="span-2 footer__col"><h3>Product</h3><ul><li><a href="#plans">Plans</a></li><li><a href="#charge">Charges</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Rules</h3><ul><li><a href="#rules">Contract rules</a></li><li><a href="#faq">Questions</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Testnet</h3><ul><li><a href="#evidence">Testnet run</a></li><li><a href="https://stellar.expert/explorer/testnet/contract/CACOYEDJXWLT6GHW3UTT2WZJ7A5YPPSI5NUOD5GFH6P7IE4HHRK7ACDO">Contract</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Testnet</h3><ul><li><a href="#evidence">Testnet run</a></li><li><a href="https://stellar.expert/explorer/testnet/contract/CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV">Contract</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Developers</h3><ul><li><a href="#developers">TypeScript client</a></li></ul></div>
       </div>
       <div class="footer__legal">

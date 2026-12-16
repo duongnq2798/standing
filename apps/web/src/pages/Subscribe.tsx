@@ -52,7 +52,7 @@ function SubscribeTo({ id }: { id: bigint }) {
 
   if (phase === "loading")
     return (
-      <div className="wrap grid gap-8 py-12 lg:grid-cols-[1fr_28rem]" aria-busy="true">
+      <div key="loading" className="wrap grid gap-8 py-12 lg:grid-cols-[1fr_28rem]" aria-busy="true">
         <div className="space-y-4">
           <Skeleton className="h-4 w-40" />
           <Skeleton className="h-14 w-full max-w-xl" />
@@ -77,7 +77,8 @@ function SubscribeTo({ id }: { id: bigint }) {
   const done = tx.receipt;
 
   return (
-    <div className="wrap grid gap-8 py-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_30rem] lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-10 lg:py-16">
+    // keyed apart from the placeholder, so the real layout mounts fresh instead of moving the placeholder's boxes
+    <div key="plan" className="wrap grid gap-8 py-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_30rem] lg:grid-rows-[auto_1fr] lg:gap-x-16 lg:gap-y-10 lg:py-16">
       <div className="min-w-0 lg:col-start-1">
         <p className="text-small text-muted">Plan {plan.id} on Stellar testnet</p>
         <h1 className="mt-3 text-h1">
@@ -185,7 +186,7 @@ function SubscribeTo({ id }: { id: bigint }) {
               <span className="tnum">{formatAmount(price)}</span> {sym} is charged now, with your signature, for period 1.
             </li>
             <li>The rest is charged one period at a time, by anyone, only once each period starts.</li>
-            <li>Cancel from My subscriptions; the allowance drops to 0 in the same call.</li>
+            <li>Cancel from My subscriptions; its share of the allowance is removed in the same call.</li>
           </ul>
           )}
           {!done && (

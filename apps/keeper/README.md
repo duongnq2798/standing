@@ -29,4 +29,6 @@ KEEPER_SECRET="$(stellar keys show <your-keeper-identity>)" node --disable-warni
 | `POLL_MS` | time between sync rounds | `5000` |
 | `GRACE_SECONDS` | wait after each period boundary | `5` |
 
-The testnet run that charged subscription #2 on its own is recorded in `docs/PROJECT_STATUS.md`.
+A store holds one contract's events. Started on a store made for another `CONTRACT_ID`, the keeper stops with an error instead of mixing them: give it a new `DB_PATH`.
+
+The keeper's charges, failed charges and retries on testnet are listed in the root `README.md`.

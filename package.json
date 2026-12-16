@@ -11,6 +11,9 @@
   "scripts": {
     "build": "pnpm -r build",
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "keeper": "pnpm --filter @standing/keeper start",
+    "web": "pnpm --filter @standing/web dev",
+    "e2e": "pnpm --filter @standing/web exec playwright test"
   }
 }

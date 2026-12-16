@@ -20,10 +20,13 @@
 //!   period. Missed periods are skipped, never charged in bulk.
 //! * **Fixed price.** A plan's amount and period are immutable. A price
 //!   change means a new plan, which the customer must opt into.
-//! * **Bounded exposure.** The allowance caps the total pull at
-//!   `amount × cycles`, and the token contract enforces it.
+//! * **Bounded exposure.** A subscription is charged at most `cycles`
+//!   periods: the contract refuses a charge past that, and the token
+//!   allowance (shared by the subscriber's subscriptions in that token)
+//!   caps the total across them.
 //! * **Cancel any time.** The subscriber (or the merchant) can cancel.
-//!   A subscriber's cancel also zeroes the allowance in the same call.
+//!   A subscriber's cancel also removes what that subscription could
+//!   still take from the allowance, in the same call.
 //! * **Failures are recorded, not hidden.** A failed pull (low balance,
 //!   expired allowance) marks the subscription `PastDue` and emits
 //!   `charge_failed`. Retries are rate-limited so a third party cannot spam
@@ -84,6 +87,8 @@ pub enum Error {
     NotAllowed = 11,
     /// `amount × cycles` does not fit in an i128.
     Overflow = 12,
+    /// Every period the subscriber allowed has been paid.
+    SubscriptionComplete = 13,
 }
 
 #[contracttype]
@@ -325,6 +330,9 @@ impl Billing {
         if sub.status == Status::Cancelled {
             panic_with_error!(&env, Error::SubscriptionCancelled);
         }
+        if sub.periods_paid >= sub.cycles {
+            panic_with_error!(&env, Error::SubscriptionComplete);
+        }
         mark_paid(&env, &mut sub, plan.period);
         write_subscription(&env, subscription_id, &sub);
         Credited {
@@ -517,6 +525,9 @@ fn check_due(env: &Env, sub: &Subscription, period: u64) -> Result<(), Error> {
     let now = env.ledger().timestamp();
     match sub.status {
         Status::Cancelled => Err(Error::SubscriptionCancelled),
+        // The allowance is shared by all of a subscriber's subscriptions in a token, so the token cannot
+        // stop one subscription from taking more than its own cap. This check does.
+        _ if sub.periods_paid >= sub.cycles => Err(Error::SubscriptionComplete),
         _ if now < sub.next_charge_at => Err(Error::NotDue),
         Status::PastDue if now < sub.last_failed_at + retry_interval(period) => {
             Err(Error::RetryTooSoon)

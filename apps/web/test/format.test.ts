@@ -72,6 +72,11 @@ describe("contract errors", () => {
     expect(e.title).toMatch(/archived/i);
     expect(e.hint.length).toBeGreaterThan(10);
   });
+  it("explains a charge after the last allowed period", () => {
+    const e = explainError(new Error("Error(Contract, #13)"));
+    expect(e.code).toBe("#13 SubscriptionComplete");
+    expect(e.title).toMatch(/every period/i);
+  });
   it("explains a declined signature without a contract code", () => {
     const e = explainError(new Error("User declined access"));
     expect(e.code).toBeNull();

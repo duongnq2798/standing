@@ -1,6 +1,6 @@
 # PROJECT STATUS
 
-_Last updated: 2026-12-16_
+_Last updated: 2026-12-16 (afternoon)_
 
 ## Product: Standing (working name) — recurring stablecoin billing on Stellar
 Pivoted on 2026-12-16 from per-invoice muxed addresses (see `DECISIONS.md` D-008).
@@ -9,17 +9,21 @@ Pivoted on 2026-12-16 from per-invoice muxed addresses (see `DECISIONS.md` D-008
 |---|---|
 | DoraHacks registration | ✅ registered 2026-12-12 |
 | Research (rules, ecosystem, competitors, past winners, design, README) | ✅ `docs/*.md` |
-| Billing contract (`contracts/billing`) | ✅ 15 unit tests incl. an invariant test and the shared-allowance test (D-011); clippy clean |
-| Testnet deployment | ✅ `CACOYEDJXWLT6GHW3UTT2WZJ7A5YPPSI5NUOD5GFH6P7IE4HHRK7ACDO` (redeployed 2026-12-16 with the D-011 fix) |
-| Real on-chain flow (create plan → subscribe → early charge rejected → charge → cancel → charge rejected) | ✅ see evidence below |
+| Billing contract (`contracts/billing`) | ✅ 17 unit tests incl. an invariant test and the shared-allowance tests (D-011, D-013); clippy clean |
+| Testnet deployment | ✅ `CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV` (redeployed 2026-12-16 with the D-013 fix) |
+| Real on-chain flow (create plan → subscribe → early charge rejected → charge → cancel → charge rejected; past-the-cap charge rejected; failed charge → past due → recovery) | ✅ see `README.md` |
 | Generated TS client (`packages/billing-client`) | ✅ builds against stellar-sdk 17.4 |
-| `packages/core` (event decoding, projections: status, due list, charge state, MRR) | ✅ 16 tests on the real testnet events |
-| Keeper / indexer (`apps/keeper`: event sync with cursor + gap detection, due-charge loop, REST, SSE, HMAC webhooks) | ✅ 13 tests; charged a due subscription automatically on testnet (below) |
+| `packages/core` (event decoding, projections: status, due list, charge state, MRR) | ✅ 17 tests on the real testnet events |
+| Keeper / indexer (`apps/keeper`: event sync with cursor + gap detection, due-charge loop, REST, SSE, HMAC webhooks) | ✅ 14 tests; charges, failures and retries on testnet |
 | Landing page design (`design/final`, B + A + C) | ✅ taste-skill gate PASS |
-| Web app (`apps/web`: landing, subscribe, merchant dashboard, my subscriptions, limits) | ✅ 25 unit tests; 19 Playwright tests (axe at 390/768/1440, hold button in the first phone screen, full testnet flow) |
-| Demo script, README, video, submission | ⏳ |
+| Web app (`apps/web`: landing, subscribe, merchant dashboard, my subscriptions, limits) | ✅ 26 unit tests; 19 Playwright tests (axe at 390/768/1440, hold button in the first phone screen, full testnet flow); Lighthouse mobile 97–100 on app screens |
+| README | ✅ with the evidence table for the current deployment |
+| Demo script, hosted deployment, video, submission | ⏳ |
 
-## Testnet evidence, current deployment (contract `CACOYEDJ…ACDO`)
+## Testnet evidence, current deployment (contract `CAYUZGTE…3WIV`)
+The full table, with every transaction, is in `README.md` (section "On-chain evidence").
+
+## Testnet evidence, second deployment (contract `CACOYEDJXWLT6GHW3UTT2WZJ7A5YPPSI5NUOD5GFH6P7IE4HHRK7ACDO`, superseded by D-013)
 | Step | Tx |
 |---|---|
 | create_plan #1 (1 XLM / 60 s) and #2 (5 XLM / 30 days) by the merchant | https://stellar.expert/explorer/testnet/tx/d3d116b37333c35889313fa35b72975560eeda016d1b5b819bd7d24c550bcc15 · https://stellar.expert/explorer/testnet/tx/5ef609cb73ff2d640a08318f9343216840edcadc5cf7eb30f7d1640ed14c38a9 |
@@ -32,7 +36,7 @@ Pivoted on 2026-12-16 from per-invoice muxed addresses (see `DECISIONS.md` D-008
 | charge #3 after cancel → `Error(Contract, #4) SubscriptionCancelled` | rejected in simulation (no tx) |
 | charge #1 before its next period → `Error(Contract, #5) NotDue` | rejected in simulation (no tx) |
 
-After the run, alice's allowance to the contract is 55 XLM: exactly what subscription #1 can still take.
+After the run, alice's allowance to the contract is 55 XLM: exactly what subscription #1 can still take. This deployment lacks the D-013 check (a finished subscription could still be charged from a shared allowance); no subscription on it reached that state.
 
 ## Testnet evidence, first deployment (contract `CC3GLBPG…LHLC`, superseded by D-011)
 | Step | Tx |
