@@ -13,8 +13,8 @@ export interface PlanView {
   period: bigint;
   name: string;
   active: boolean;
-  createdAt: Date;
-  createdTx: string;
+  createdAt: Date | null;
+  createdTx: string | null;
 }
 
 export interface ChargeRecord {

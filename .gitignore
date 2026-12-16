@@ -33,3 +33,6 @@ design/**/shots/*.png
 *.db
 *.db-shm
 *.db-wal
+
+# Vercel link
+.vercel/

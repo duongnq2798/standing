@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { DEMO_SUBSCRIBER, useViewedAccount } from "../lib/account";
 import { byRelevance, refresh, useKeeper, useNow, type Plan, type Subscription } from "../lib/api";
-import { txUrl } from "../lib/config";
+import { config, txUrl } from "../lib/config";
 import { chain } from "../lib/chain";
 import { formatAmount, periodPhrase, tokenLabel, untilPhrase } from "../lib/format";
 import { connect } from "../lib/session";
@@ -62,7 +62,7 @@ export function Portal() {
       {guest && <p className="mt-6 max-w-2xl rounded-sm bg-surface px-4 py-3 text-small">You are reading public chain data. Only this account, or the plan's merchant, can cancel.</p>}
       {k.phase === "offline" && (
         <div className="mt-8 max-w-2xl">
-          <ErrorBox error={{ code: null, title: "The indexer is not reachable", hint: "This list is read from the keeper. Start it, then try again." }} onRetry={() => void refresh()} />
+          <ErrorBox error={{ code: null, title: config.live === "poll" ? "The contract could not be read" : "The indexer is not reachable", hint: config.live === "poll" ? "The chain could not be read just now. Try again in a moment." : "This list is read from the keeper. Start it, then try again." }} onRetry={() => void refresh()} />
         </div>
       )}
       {/* the summary lives inside the list, so nothing above the list changes height when the data arrives */}

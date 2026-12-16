@@ -81,6 +81,7 @@ The web app explains each one in plain words (`apps/web/src/lib/format.ts`).
   - monthly recurring revenue per token (`monthlyRevenue`, normalised to 30 days).
 
   These are pure functions, tested on events captured from testnet. The keeper and the web app both use them, so the screens and the charger agree on what is due.
+- **`core/ledger`** builds the same state from contract storage instead of events (`fromLedger`). It reads the instance entry for the plan and subscription counters, then each `Plan(id)` and `Subscription(id)` entry. Storage holds the current state for as long as the entries live; the RPC keeps events for about 7 days. Events still in that window add what storage lacks: charge history, transaction hashes, and who cancelled. A test checks that both paths agree on testnet data.
 
 ## Keeper (`apps/keeper`)
 
@@ -95,11 +96,18 @@ REST endpoints:
 
 The keeper is a convenience: if it stops, any account can send the charges, and the contract refuses anything that is not due.
 
+## Hosted read API (`apps/web/api`, Vercel)
+
+The hosted site has no long-running process ([D-014](DECISIONS.md)):
+- **`/v1/*`** is one serverless function with the keeper's JSON shapes. Each request reads contract storage through `getLedgerEntries` and recent events through `getEvents`, then runs the same `core` functions. Answers are cached at the edge for 4 seconds. `/v1/events` (newest first) stands in for the SSE stream.
+- **Charges** are sent by whoever presses "Send this charge" on a due subscription in the merchant dashboard, signed in their own wallet.
+- **`/api/cron`** charges every due subscription once a day (the Vercel Hobby limit), but only when `KEEPER_SECRET` and `CRON_SECRET` are set on the server.
+
 ## Web app (`apps/web`)
 
 - **`/`** is the approved landing page, served as a static file.
 - **`/app/*`** is a React 19 single-page app (Vite, Tailwind v4, react-router):
-  - **Reads** come from the keeper, as a snapshot plus SSE, with a 30-second poll as fallback.
+  - **Reads** come from the keeper, as a snapshot plus SSE, with a 30-second poll as fallback. Built with `VITE_LIVE=poll`, as on Vercel, it reads the hosted API every 8 seconds while the tab is visible.
   - **Writes** run in phases that follow the real state:
     1. build and simulate on RPC ("Checking with the network");
     2. sign in Freighter ("Now sign in Freighter");

@@ -1,3 +1,9 @@
 e2e/shots/
 test-results/
 playwright-report/
+
+# Vercel link and local build output
+.vercel/
+
+.vercel
+.env*

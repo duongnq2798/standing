@@ -4,6 +4,8 @@
 
 The merchant never holds the customer's funds and runs no hot wallet. The customer can read the most a plan can ever take before signing.
 
+**Live on testnet:** [standing-billing.vercel.app](https://standing-billing.vercel.app). Try the [merchant dashboard](https://standing-billing.vercel.app/app/merchant?account=GDRO5KTVZ4A5CY3QC5A3N3D33G7L7EGE7DDK44EKAJQL2RB6IFOHM55B) without a wallet.
+
 > **Status: Stellar testnet only. The contract is not audited.** Testnet tokens have no value. Every claim below links to a transaction, a test or a file. [What is not done yet](#what-is-real-and-what-is-not) is listed too.
 
 ![The merchant dashboard: monthly recurring revenue, plans and subscribers, read from Stellar testnet](docs/media/merchant.jpg)
@@ -60,7 +62,7 @@ More detail:
 
 ## On-chain evidence (Stellar testnet)
 
-Contract: [`CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV`](https://stellar.expert/explorer/testnet/contract/CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV), deployed 2026-12-16. Every row ran between 05:43 and 05:51 UTC.
+Contract: [`CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV`](https://stellar.expert/explorer/testnet/contract/CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV), deployed 2026-12-16. The rows above the hosted-site rows ran between 05:43 and 05:51 UTC.
 
 | Step | Who sent it | Transaction |
 |---|---|---|
@@ -81,6 +83,8 @@ Contract: [`CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV`](https://s
 | Cancel in the app | customer | [7d354ab2…](https://stellar.expert/explorer/testnet/tx/7d354ab2cf57f98dbc5a3e591402d5542e716a06874ed5be00a23f9fd7f35ad5) |
 | Charge after the cancel | anyone | refused in simulation: `Error(Contract, #4)` |
 | Charge plan 2's subscription before its next period | anyone | refused in simulation: `Error(Contract, #5)` |
+| **On the hosted site** (06:24 to 06:26 UTC). Subscribe to plan 1 for 2 periods | customer | [594f9d18…](https://stellar.expert/explorer/testnet/tx/594f9d18914b402ff567f179e670a777455f5e502c6478ec1559b88073cd7dc7) |
+| Period 2, sent by an account that is neither the customer nor the merchant; the hosted dashboard showed it due, then paid, within one poll | third party `GDMS…M7QA` | [fe099e6c…](https://stellar.expert/explorer/testnet/tx/fe099e6c162846645e953edafb3509c667928c859586d1c1937bf2fc1a238e1f) |
 
 After the run the customer's allowance to the contract is 55 XLM, exactly what the plan 2 subscription can still take. Refused calls fail in simulation, so they leave no transaction.
 
@@ -120,7 +124,10 @@ KEEPER_SECRET="$(stellar keys show <testnet identity>)" pnpm keeper
 | `KEEPER_SECRET` | keeper | unset: index only, never charge |
 | `WEBHOOK_URLS`, `WEBHOOK_SECRET` | keeper | unset: no webhooks |
 | `PORT`, `DB_PATH`, `POLL_MS` | keeper | `8787`, `keeper.db`, `5000` |
-| `VITE_KEEPER_URL` | web, at build time | `http://localhost:8787` |
+| `VITE_KEEPER_URL` | web, at build time | `http://localhost:8787` (`/` on Vercel: the same origin) |
+| `VITE_LIVE` | web, at build time | `stream` (SSE from the keeper); `poll` on Vercel |
+| `CONTRACT_ID`, `START_LEDGER`, `RPC_URL` | hosted API (`apps/web/api`) | as for the keeper |
+| `KEEPER_SECRET`, `CRON_SECRET` | hosted daily charge (`/api/cron`) | unset: the cron charges nothing |
 | `VITE_CONTRACT_ID`, `VITE_RPC_URL`, `VITE_NETWORK_PASSPHRASE` | web, at build time | testnet and the deployment above |
 
 No secret is needed to build, run or read anything. The keeper deletes `KEEPER_SECRET` from its environment once it has read it.
@@ -129,7 +136,7 @@ No secret is needed to build, run or read anything. The keeper deletes `KEEPER_S
 
 ```bash
 cargo test -p standing-billing # contract: 17 tests, including an invariant test and the shared-allowance tests
-pnpm test                      # core 17, keeper 14, web 26
+pnpm test                      # core 22, keeper 14, web 26
 pnpm e2e                       # Playwright, needs the web dev server and the keeper
 ```
 
@@ -155,10 +162,12 @@ Real and shown on testnet:
 - plan creation, subscribe with a capped allowance, automatic charges by the keeper, cancel by the subscriber, and the refusals for early, post-cancel and past-the-cap charges (table above);
 - a failed charge recorded on chain, retried after the wait, and recovered once the customer approved again;
 - two subscriptions sharing one allowance correctly;
-- every screen reading live chain data through the indexer.
+- every screen reading live chain data, through the keeper locally or straight from contract storage on the hosted site;
+- a due charge sent by a third party and shown on the hosted dashboard within one poll.
 
 Not done, or not shown on testnet yet:
-- **No hosted deployment yet.** The app runs locally against testnet.
+- **The hosted site has no keeper key.** Due charges there are sent by whoever presses "Send this charge", or by a keeper run locally. Its daily cron charges only once a keeper key is set on the server.
+- **The hosted site shows the last 7 days of charge history,** which is what the public RPC keeps. Periods paid and statuses come from contract storage and are always current.
 - **Signing is tested with a test wallet, not Freighter itself.** Freighter is the only wallet supported.
 - **The keeper is one process with one SQLite file.** Running several keepers is safe, since the contract refuses double charges, but they would race on fees.
 - **Not audited, and not on mainnet.**

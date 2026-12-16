@@ -92,3 +92,18 @@ First on-chain `subscribe` failed with `Error(Auth, InvalidAction)`. The contrac
 - On testnet, a third charge on a 2-period subscription was refused with `#13`, and the other subscription's 55 XLM stayed in place. The same run also recorded a failed charge and its recovery. Transactions are in `README.md`.
 
 **Cost if wrong.** None to users: the check only removes charges no customer agreed to. Clients map `#13` to "Every period this subscription allowed has been paid".
+
+## D-014 — The hosted site reads contract storage, not an event index (2026-12-16)
+
+**Problem.** The keeper is a long-running process with a SQLite file. Vercel runs short functions with no disk that lasts. The testnet RPC keeps events for about 7 days, so a function cannot rebuild the state from events after a week.
+
+**Decision.**
+- The hosted `/v1/*` API reads the current plans and subscriptions from contract storage (`getLedgerEntries`) on each request, cached for 4 seconds. The RPC's recent events add charge history and the live feed.
+- The web app polls this API every 8 seconds when built with `VITE_LIVE=poll`.
+- Due charges are sent from the merchant dashboard ("Send this charge"), by anyone, signed in their own wallet. A daily Vercel Cron (`/api/cron`) can also charge, but only with a keeper key in the server's environment.
+- The keeper stays the full indexer for local runs, webhooks and the demo video.
+
+**Cost if wrong.**
+- Charge history older than 7 days does not show on the hosted site. Subscription counts and periods paid always come from storage, so they stay right. "Collected so far" is labelled as the last 7 days.
+- Each read is about 4 RPC calls, so the hosted site depends on the public testnet RPC.
+- A subscription whose storage entry expired would disappear from the hosted view; the contract extends entries on every write.

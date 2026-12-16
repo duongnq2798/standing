@@ -1,6 +1,6 @@
 import { Check, Link2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { txUrl } from "../lib/config";
+import { config, txUrl } from "../lib/config";
 import { DEMO_MERCHANT, useViewedAccount } from "../lib/account";
 import { byRelevance, refresh, useKeeper, useNow, type Plan, type Subscription } from "../lib/api";
 import { chain } from "../lib/chain";
@@ -8,6 +8,7 @@ import { formatAmount, parseAmount, periodPhrase, tokenLabel, untilPhrase } from
 import { connect } from "../lib/session";
 import { useTx } from "../lib/tx";
 import { Button, ButtonLink } from "../ui/Button";
+import { ChargeNow } from "../ui/ChargeNow";
 import { Feed } from "../ui/Feed";
 import { HoldButton } from "../ui/HoldButton";
 import { Id } from "../ui/Id";
@@ -95,14 +96,14 @@ function Dashboard({ account, canAct, guest, k }: { account: string; canAct: boo
 
       {k.phase === "offline" && (
         <div className="mt-8 max-w-2xl">
-          <ErrorBox error={{ code: null, title: "The indexer is not reachable", hint: `The dashboard reads plans and charges from the keeper at its API address. Start it, then try again.` }} onRetry={() => void refresh()} />
+          <ErrorBox error={{ code: null, title: config.live === "poll" ? "The contract could not be read" : "The indexer is not reachable", hint: config.live === "poll" ? "The chain could not be read just now. Try again in a moment." : "The dashboard reads plans and charges from the keeper at its API address. Start it, then try again." }} onRetry={() => void refresh()} />
         </div>
       )}
 
       <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-md bg-line lg:grid-cols-4">
         {[
           ["Monthly recurring", k.phase === "loading" ? null : sums(revenue), "every live subscription, normalised to 30 days"],
-          ["Collected so far", k.phase === "loading" ? null : sums(collected), "every charge the contract recorded"],
+          ["Collected so far", k.phase === "loading" ? null : sums(collected), config.live === "poll" ? "charges in the last 7 days the public RPC still keeps" : "every charge the contract recorded"],
           ["Live subscriptions", k.phase === "loading" ? null : String(live.length), `${subs.length} in total`],
           ["Due now", k.phase === "loading" ? null : String(subs.filter((s) => s.chargeState === "due").length), "any account may send these charges"],
         ].map(([label, value, note]) => (
@@ -277,6 +278,7 @@ function SubscriberRow({ s, plan, now }: { s: Subscription; plan: Plan | undefin
           </dd>
         </div>
       </dl>
+      {s.chargeState === "due" && <ChargeNow s={s} plan={plan} />}
     </li>
   );
 }

@@ -1,0 +1,18 @@
+# Only the web app and the packages it builds from are uploaded to Vercel.
+target/
+contracts/
+design/
+docs/
+.claude/
+.impeccable/
+apps/keeper/
+**/node_modules/
+**/dist/
+**/.vercel/
+**/test-results/
+**/playwright-report/
+**/e2e/shots/
+*.db
+*.db-*
+.env
+.env.*

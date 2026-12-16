@@ -8,7 +8,9 @@ Everything shown runs on Stellar testnet against contract `CAYUZGTEJIRLSMCTDRTB5
 
 ## A. Five-minute tour, no wallet
 
-Start the keeper and the web app (`pnpm keeper` and `pnpm web`, see the README), then open these pages in order.
+The quickest way needs no setup: open the same pages on the hosted site, replacing `http://localhost:5173` with `https://standing-billing.vercel.app`. The hosted site reads contract storage and refreshes every 8 seconds. Charge history there covers the last 7 days.
+
+To run it yourself, start the keeper and the web app (`pnpm keeper` and `pnpm web`, see the README), then open these pages in order.
 
 1. **<http://localhost:5173/>**: the landing page. Its evidence table links every call to Stellar Expert.
 2. **[The merchant's dashboard](http://localhost:5173/app/merchant?account=GDRO5KTVZ4A5CY3QC5A3N3D33G7L7EGE7DDK44EKAJQL2RB6IFOHM55B)**: monthly recurring revenue, what has been collected, live subscriptions, what is due now, the plans, the subscribers and live events. Every figure comes from contract events.

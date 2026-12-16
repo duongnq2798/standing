@@ -13,12 +13,13 @@ Pivoted on 2026-12-16 from per-invoice muxed addresses (see `DECISIONS.md` D-008
 | Testnet deployment | ✅ `CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV` (redeployed 2026-12-16 with the D-013 fix) |
 | Real on-chain flow (create plan → subscribe → early charge rejected → charge → cancel → charge rejected; past-the-cap charge rejected; failed charge → past due → recovery) | ✅ see `README.md` |
 | Generated TS client (`packages/billing-client`) | ✅ builds against stellar-sdk 17.4 |
-| `packages/core` (event decoding, projections: status, due list, charge state, MRR) | ✅ 17 tests on the real testnet events |
+| `packages/core` (event decoding, projections: status, due list, charge state, MRR; state from contract storage) | ✅ 22 tests on real testnet events and storage entries |
+| Hosted deployment (Vercel: static web + `/v1/*` read API over contract storage, "Send this charge", daily cron) | ✅ https://standing-billing.vercel.app (D-014); cron has no keeper key yet |
 | Keeper / indexer (`apps/keeper`: event sync with cursor + gap detection, due-charge loop, REST, SSE, HMAC webhooks) | ✅ 14 tests; charges, failures and retries on testnet |
 | Landing page design (`design/final`, B + A + C) | ✅ taste-skill gate PASS |
 | Web app (`apps/web`: landing, subscribe, merchant dashboard, my subscriptions, limits) | ✅ 26 unit tests; 19 Playwright tests (axe at 390/768/1440, hold button in the first phone screen, full testnet flow); Lighthouse mobile 97–100 on app screens |
 | README | ✅ with the evidence table for the current deployment |
-| Demo script, hosted deployment, video, submission | ⏳ |
+| Video, submission | ⏳ |
 
 ## Testnet evidence, current deployment (contract `CAYUZGTE…3WIV`)
 The full table, with every transaction, is in `README.md` (section "On-chain evidence").

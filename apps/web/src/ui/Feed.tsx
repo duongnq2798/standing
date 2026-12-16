@@ -1,6 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import type { LiveEvent, Status } from "../lib/api";
-import { txUrl } from "../lib/config";
+import { config, txUrl } from "../lib/config";
 import { formatAmount } from "../lib/format";
 
 const words: Record<string, (e: LiveEvent) => string> = {
@@ -24,7 +24,11 @@ export function Feed({ events, status }: { events: LiveEvent[]; status: Status |
         <p className="tnum text-caption text-muted">{status?.lastLedger ? `ledger ${status.lastLedger.toLocaleString("en-US")}` : "waiting for the indexer"}</p>
       </div>
       {events.length === 0 ? (
-        <p className="mt-3 text-small text-muted">New events appear here the moment the indexer reads them. This list starts empty on each visit.</p>
+        <p className="mt-3 text-small text-muted">
+          {config.live === "poll"
+            ? "No contract events in the last 7 days, which is as far back as the public RPC keeps them."
+            : "New events appear here the moment the indexer reads them. This list starts empty on each visit."}
+        </p>
       ) : (
         <ol className="mt-3 space-y-1" aria-live="polite">
           {events.slice(0, 8).map((e) => (
@@ -38,7 +42,11 @@ export function Feed({ events, status }: { events: LiveEvent[]; status: Status |
         </ol>
       )}
       <p className="mt-3 border-t border-line pt-3 text-caption text-muted">
-        {status?.charging ? "The keeper is charging due subscriptions automatically." : "The indexer here is read-only; any account can still send a due charge."}
+        {config.live === "poll"
+          ? `Read from the contract every few seconds. ${status?.charging ? "A daily job charges what is due; any account can send a due charge sooner." : "Any account can send a due charge from this dashboard."}`
+          : status?.charging
+            ? "The keeper is charging due subscriptions automatically."
+            : "The indexer here is read-only; any account can still send a due charge."}
       </p>
     </section>
   );

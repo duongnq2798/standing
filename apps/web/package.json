@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p api/tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {
@@ -17,6 +17,7 @@
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@number-flow/react": "^0.6.2",
     "@standing/billing-client": "workspace:*",
+    "@standing/core": "workspace:*",
     "@stellar/freighter-api": "^6.0.1",
     "@stellar/stellar-sdk": "~17.4.0",
     "buffer": "6.0.3",
@@ -32,6 +33,7 @@
     "@playwright/test": "1.66.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.3.1",

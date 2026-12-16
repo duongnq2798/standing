@@ -42,6 +42,9 @@ export interface Status {
   lastLedger: number | null;
   gap: unknown;
   charging?: boolean;
+  /** Set by the hosted read API: events older than this ledger are no longer in the RPC. */
+  historyFrom?: number;
+  stream?: boolean;
   keeper?: string | null;
   lastTick?: string | null;
   lastError?: string | null;
@@ -84,8 +87,13 @@ let inflight: Promise<void> | null = null;
 export function refresh(): Promise<void> {
   inflight ??= (async () => {
     try {
-      const [plans, subs, status] = await Promise.all([get<Plan[]>("/v1/plans"), get<Subscription[]>("/v1/subscriptions"), get<Status>("/v1/status")]);
-      set({ phase: "ready", plans, subs, status, error: null, updatedAt: Date.now() });
+      const [plans, subs, status, feed] = await Promise.all([
+        get<Plan[]>("/v1/plans"),
+        get<Subscription[]>("/v1/subscriptions"),
+        get<Status>("/v1/status"),
+        config.live === "poll" ? get<LiveEvent[]>("/v1/events") : Promise.resolve(null),
+      ]);
+      set({ phase: "ready", plans, subs, status, ...(feed ? { feed } : {}), error: null, updatedAt: Date.now() });
     } catch (e) {
       set({ phase: snap.phase === "ready" ? "ready" : "offline", error: e instanceof Error ? e.message : String(e) });
     } finally {
@@ -102,7 +110,7 @@ let poll: ReturnType<typeof setInterval> | undefined;
 
 function open() {
   void refresh();
-  if (typeof EventSource !== "undefined") {
+  if (config.live === "stream" && typeof EventSource !== "undefined") {
     source = new EventSource(`${config.keeperUrl}/v1/stream`);
     const onEvent = (msg: MessageEvent<string>) => {
       try {
@@ -118,8 +126,10 @@ function open() {
       source.addEventListener(t, onEvent as EventListener);
     }
   }
-  // the stream is the fast path; a slow poll keeps the next-charge clocks honest if the stream drops
-  poll = setInterval(() => void refresh(), 30_000);
+  // with a stream, a slow poll keeps the next-charge clocks honest if it drops; without one, polling is the feed
+  poll = setInterval(() => {
+    if (config.live === "stream" || document.visibilityState === "visible") void refresh();
+  }, config.live === "poll" ? 8_000 : 30_000);
 }
 function close() {
   source?.close();

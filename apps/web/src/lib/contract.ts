@@ -59,6 +59,10 @@ export async function subscribe(a: { subscriber: string; planId: bigint; cycles:
 export const cancel = (a: { caller: string; subscriptionId: bigint }, onPhase: (p: Phase) => void) =>
   run(async () => client(a.caller).cancel({ caller: a.caller, subscription_id: a.subscriptionId, live_until_ledger: await allowanceUntil() }), onPhase);
 
+/** Anyone may send a due charge: the caller pays the fee, the tokens go to the plan's payout. */
+export const charge = (a: { caller: string; subscriptionId: bigint }, onPhase: (p: Phase) => void) =>
+  run(() => client(a.caller).charge({ subscription_id: a.subscriptionId }), onPhase);
+
 export const createPlan = (
   a: { merchant: string; payout: string; token: string; amount: bigint; period: bigint; name: string },
   onPhase: (p: Phase) => void,
