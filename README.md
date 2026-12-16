@@ -166,7 +166,7 @@ Real and shown on testnet:
 - a due charge sent by a third party and shown on the hosted dashboard within one poll.
 
 Not done, or not shown on testnet yet:
-- **The hosted site has no keeper key.** Due charges there are sent by whoever presses "Send this charge", or by a keeper run locally. Its daily cron charges only once a keeper key is set on the server.
+- **The hosted site charges once a day.** Vercel's Hobby plan runs its cron daily (12:00 UTC), signed by a testnet keeper key kept in Vercel's secret environment; that account pays fees only. Between runs, due charges are sent by whoever presses "Send this charge", or by a keeper run locally.
 - **The hosted site shows the last 7 days of charge history,** which is what the public RPC keeps. Periods paid and statuses come from contract storage and are always current.
 - **Signing is tested with a test wallet, not Freighter itself.** Freighter is the only wallet supported.
 - **The keeper is one process with one SQLite file.** Running several keepers is safe, since the contract refuses double charges, but they would race on fees.
