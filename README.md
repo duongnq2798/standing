@@ -6,7 +6,7 @@ The merchant never holds the customer's funds and runs no hot wallet. The custom
 
 **Live on testnet:** [standing-billing.vercel.app](https://standing-billing.vercel.app). Try the [merchant dashboard](https://standing-billing.vercel.app/app/merchant?account=GDRO5KTVZ4A5CY3QC5A3N3D33G7L7EGE7DDK44EKAJQL2RB6IFOHM55B) without a wallet. Source: [github.com/duongnq2798/standing](https://github.com/duongnq2798/standing).
 
-**Demo video (1:37):** [youtu.be/Q95W5JlalMQ](https://youtu.be/Q95W5JlalMQ), a recording of subscribe, the keeper's charge and cancel on testnet ([how it was made](video/README.md)).
+**Demo video (1:37):** [youtu.be/rXI_oWPnk4s](https://youtu.be/rXI_oWPnk4s), a recording of subscribe, the keeper's charge and cancel on testnet ([how it was made](video/README.md)).
 
 > **Status: Stellar testnet only. The contract is not audited.** Testnet tokens have no value. Every claim below links to a transaction, a test or a file. [What is not done yet](#what-is-real-and-what-is-not) is listed too.
 

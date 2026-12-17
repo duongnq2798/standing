@@ -1,6 +1,6 @@
 # The demo video
 
-The submission video (1 min 37 s, 1920 × 1080, [on YouTube](https://youtu.be/Q95W5JlalMQ)), made from a real screen recording of the app on Stellar testnet. Nothing in it is mocked: each transaction it shows was sent to the testnet contract during the recording, and the last scene opens the cancel transaction on Stellar Expert.
+The submission video (1 min 37 s, 1920 × 1080, [on YouTube](https://youtu.be/rXI_oWPnk4s)), made from a real screen recording of the app on Stellar testnet. Nothing in it is mocked: each transaction it shows was sent to the testnet contract during the recording, and the last scene opens the cancel transaction on Stellar Expert.
 
 | Part | Where | Made with |
 |---|---|---|

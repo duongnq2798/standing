@@ -95,7 +95,7 @@ const Footage: React.FC<{ scene: Scene; index: number }> = ({ scene, index }) =>
           translate: interpolate(frame, [0, 14], ["0px 8px", "0px 0px"], { ...clamp, easing: ease }),
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 26, fontWeight: 560 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 26, fontWeight: 560, whiteSpace: "nowrap" }}>
           <span style={{ fontFamily: MONO, fontSize: 20, color: ACCENT, fontWeight: 600 }}>{String(index).padStart(2, "0")}</span>
           {scene.title}
         </div>
@@ -105,6 +105,7 @@ const Footage: React.FC<{ scene: Scene; index: number }> = ({ scene, index }) =>
             alignItems: "center",
             gap: 10,
             fontSize: 20,
+            whiteSpace: "nowrap",
             color: MUTED,
             background: "#fff",
             padding: "8px 16px",
@@ -114,7 +115,7 @@ const Footage: React.FC<{ scene: Scene; index: number }> = ({ scene, index }) =>
         >
           <span style={{ width: 9, height: 9, borderRadius: 9, background: "#1f8a4c" }} />
           {scene.signed
-            ? "Stellar testnet · signed by a testnet key in the test wallet, in place of Freighter"
+            ? "Testnet · signed by a test wallet in place of Varial (formerly Freighter)"
             : "Stellar testnet · recorded live, 17 December 2026"}
         </div>
       </div>
