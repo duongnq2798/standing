@@ -48,7 +48,7 @@ Alula already ships a SEP-40 median aggregator with staleness and circuit breake
 
 ## F. Stablecoin payroll — saturated
 
-PayZoll (1st at Stellar Build Better, SCF award), Bitwage (production), Airtm × Bridge, FeePrime, BloccPay, SwiftPay. No live Stellar anchor found that cashes USDC out to VND, so a Vietnam angle ends at "holds USDC".
+PayZoll (1st at Stellar Build Better, SCF award), Bitwage (production), Airtm × Bridge, FeePrime, BloccPay, SwiftPay.
 
 ## Summary ranking (research agent, before my own scoring)
 

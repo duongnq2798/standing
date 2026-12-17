@@ -23,7 +23,7 @@ Other facts:
 
 ## Who buys
 
-- **Merchants:** small SaaS businesses, newsletters, communities and API sellers that want recurring revenue in USDC without card networks or custody. They also want customers worldwide, including Vietnam and Southeast Asia.
+- **Merchants:** small SaaS businesses, newsletters, communities and API sellers that want recurring revenue in USDC without card networks or custody. They also want customers worldwide.
 - **Developers:** people integrating it through the TypeScript client, REST/SSE and webhooks.
 - **Second reader:** the subscriber, who lives with the charges and must be able to see and stop them.
 
