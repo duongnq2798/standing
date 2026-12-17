@@ -188,3 +188,19 @@ if (subd) {
 const upgradeLater = () => upgrade([...document.querySelectorAll('[data-cap], [data-allow], [data-allow2]')]);
 if (document.readyState === 'complete') setTimeout(upgradeLater, 300);
 else addEventListener('load', () => setTimeout(upgradeLater, 300), { once: true });
+
+// The demo video: the file is fetched only when the dialog opens, and stops when it closes.
+{
+  const dlg = document.getElementById('demo');
+  const video = dlg?.querySelector('video');
+  let opener = null;
+  document.querySelectorAll('[data-demo-open]').forEach(b => b.addEventListener('click', () => {
+    opener = b;
+    if (!video.src) video.src = video.dataset.src;
+    dlg.showModal();
+    video.play().catch(() => {}); // a browser that blocks autoplay leaves the controls for the visitor
+  }));
+  dlg?.querySelector('[data-demo-close]').addEventListener('click', () => dlg.close());
+  dlg?.addEventListener('click', e => { if (e.target === dlg) dlg.close(); }); // a press on the backdrop
+  dlg?.addEventListener('close', () => { video.pause(); opener?.focus(); });
+}

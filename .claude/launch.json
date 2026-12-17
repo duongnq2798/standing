@@ -36,6 +36,19 @@
         "design/final"
       ],
       "port": 5180
+    },
+    {
+      "name": "web-dist",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@standing/web",
+        "preview",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
+      "port": 4173
     }
   ]
 }

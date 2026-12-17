@@ -17,7 +17,7 @@ Recurring stablecoin billing on Stellar: the customer signs a cap once, and a So
 | Live app (testnet) | https://standing-billing.vercel.app |
 | Source | https://github.com/duongnq2798/standing |
 | Contract | [`CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV`](https://stellar.expert/explorer/testnet/contract/CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV) |
-| Demo video | **TODO**: paste the link once the owner uploads `video/out/standing-demo.mp4` (1:38). How it was made: `video/README.md` |
+| Demo video | **TODO**: paste the link once the owner uploads `video/out/standing-demo.mp4` (1:37). How it was made: `video/README.md` |
 | Network | Stellar testnet |
 
 ## Description
