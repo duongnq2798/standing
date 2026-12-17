@@ -11,7 +11,7 @@ Everything else can be rebuilt from the chain.
 ```
                  subscribe (one signature)                    charge(id), by anyone, when due
  customer ─────────────────────────────────▶  Billing contract  ◀───────────────────────────── keeper
- (Freighter)                                  (Soroban)                                     (any account)
+ (Varial)                                     (Soroban)                                     (any account)
                                                 │  token.transfer_from(customer → payout)
                                                 ▼
                                           merchant payout
@@ -20,7 +20,7 @@ Everything else can be rebuilt from the chain.
                         Stellar RPC getEvents ──▶ keeper / indexer ──▶ REST · SSE · signed webhooks
                                                   (SQLite)                    │
                                                                               ▼
-                                                                web app (reads; writes go to Freighter)
+                                                                web app (reads; writes go to Varial)
 ```
 
 ## How Standing uses Stellar
@@ -110,7 +110,7 @@ The hosted site has no long-running process ([D-014](DECISIONS.md)):
   - **Reads** come from the keeper, as a snapshot plus SSE, with a 30-second poll as fallback. Built with `VITE_LIVE=poll`, as on Vercel, it reads the hosted API every 8 seconds while the tab is visible.
   - **Writes** run in phases that follow the real state:
     1. build and simulate on RPC ("Checking with the network");
-    2. sign in Freighter ("Now sign in Freighter");
+    2. sign in Varial, formerly Freighter ("Now sign in Varial");
     3. send and wait for the ledger ("Waiting for the network");
     4. show a receipt with the hash, ledger and time.
   - **Loading.** The Stellar SDK and the contract client load only when a write or a direct chain read starts. First-load JS is about 135 kB gzip.

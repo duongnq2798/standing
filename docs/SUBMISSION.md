@@ -50,13 +50,13 @@ Recurring stablecoin billing on Stellar: the customer signs a cap once, and a So
 - Soroban for the billing rules.
 - SEP-41 `approve` and `transfer_from` on the token's Stellar Asset Contract, so funds never pass through the contract's own balance.
 - Contract events for the keeper's index, and `getLedgerEntries` for the hosted read path.
-- Freighter for signing.
+- Varial (formerly Freighter) for signing, through `@stellar/freighter-api`.
 
 **Evidence on testnet.** The README lists 19 steps with their transactions. They include two subscriptions sharing one allowance, a refused charge past the cap, a failed charge recorded and recovered after the customer approved again, a charge sent by a third party from the hosted site, and the refusals for early and post-cancel charges.
 
 **What is not done.** Also listed in the README and on the app's `/app/limits` page:
 - testnet only, and the contract is not audited;
-- signing was tested with a test wallet in Playwright, not with Freighter itself;
+- signing was tested with a test wallet in Playwright, not with Varial itself;
 - fixed-price plans only: no usage billing, trials or proration;
 - on the hosted site, charge history covers the last 7 days the public RPC keeps, and the cron runs once a day.
 
@@ -67,7 +67,7 @@ pnpm install
 pnpm demo        # builds what is missing, starts the keeper on :8787 and the app on :5173
 ```
 
-Requirements: Node 22.12 or newer and pnpm 10. Freighter set to Testnet is needed only to sign; every screen can be read without it.
+Requirements: Node 22.12 or newer and pnpm 10. Varial (formerly Freighter) set to Testnet is needed only to sign; every screen can be read without it.
 
 ## Judging criteria, and where to check them
 

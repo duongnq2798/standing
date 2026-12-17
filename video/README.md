@@ -9,7 +9,7 @@ The submission video (1 min 37 s, 1920 × 1080, [on YouTube](https://youtu.be/Q9
 | Music | `public/music.mp3` | ElevenLabs music, instrumental |
 | Edit | [`src/Demo.tsx`](src/Demo.tsx), [`src/timeline.ts`](src/timeline.ts) | Remotion |
 
-**What the recording uses in place of Freighter.** The dev build accepts a test wallet ([`apps/web/e2e/wallet.ts`](../apps/web/e2e/wallet.ts)): a testnet key held by the Playwright process signs each transaction and hands the page only the signed transaction, as Freighter would. The video says so on screen in each scene that signs.
+**What the recording uses in place of Varial (formerly Freighter).** The dev build accepts a test wallet ([`apps/web/e2e/wallet.ts`](../apps/web/e2e/wallet.ts)): a testnet key held by the Playwright process signs each transaction and hands the page only the signed transaction, as Freighter would. The video says so on screen in each scene that signs.
 
 ## Make it again
 

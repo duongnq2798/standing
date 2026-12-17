@@ -23,10 +23,10 @@ To run it yourself, start the keeper and the web app (`pnpm keeper` and `pnpm we
 
 ## B. Recorded walkthrough (about 3 minutes)
 
-The submitted video was made from this outline, recorded by script rather than by hand; see [`video/README.md`](../video/README.md). The table below remains the outline for a recording with Freighter.
+The submitted video was made from this outline, recorded by script rather than by hand; see [`video/README.md`](../video/README.md). The table below remains the outline for a recording with Varial.
 
 **Setup before recording:**
-- Freighter on **Testnet**, with two accounts funded by Friendbot: a merchant and a customer.
+- Varial (formerly Freighter) on **Testnet**, with two accounts funded by Friendbot: a merchant and a customer.
 - The keeper running with a testnet `KEEPER_SECRET`, so it charges on its own.
 - The 1 XLM / minute demo plan exists, or the merchant publishes one in step 2.
 - Browser at 1440 × 900, one tab.
@@ -34,7 +34,7 @@ The submitted video was made from this outline, recorded by script rather than b
 | Time | Screen | Action | What to say |
 |---|---|---|---|
 | 0:00 | Landing page | Scroll to the hero | "Subscriptions for stablecoins on Stellar. The customer signs a cap; a Soroban contract enforces it; no one holds the money." |
-| 0:15 | `/app/merchant`, merchant account | Connect Freighter. Fill in a new plan: name, 1 XLM, every minute, payout. Hold to publish, then sign | "A plan's price, period, token and payout can never change. Holding the button means a stray click never signs." |
+| 0:15 | `/app/merchant`, merchant account | Connect Varial. Fill in a new plan: name, 1 XLM, every minute, payout. Hold to publish, then sign | "A plan's price, period, token and payout can never change. Holding the button means a stray click never signs." |
 | 0:45 | Receipt | Point at the hash and the ledger, then copy the subscribe link | "Done only appears with a transaction hash." |
 | 0:55 | `/app/subscribe/:id`, customer account | Set 3 periods and read the cap. Hold to subscribe, then sign | "One signature: the allowance, capped at 3 XLM, and period 1, paid now." |
 | 1:25 | `/app/me` | Show the subscription: 1 of 3 paid, can still take 2 XLM, next charge in under a minute | "The customer sees exactly what can still be taken." |

@@ -38,7 +38,7 @@ export function Portal() {
             title="Connect the account you subscribed with"
             action={
               <div className="flex flex-wrap gap-3">
-                <Button onClick={() => void connect()}>Connect Freighter</Button>
+                <Button onClick={() => void connect()}>Connect Varial</Button>
                 <ButtonLink to={`/me?account=${DEMO_SUBSCRIBER}`} variant="tonal">
                   View the demo subscriber
                 </ButtonLink>

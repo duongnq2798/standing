@@ -44,7 +44,7 @@ export function Merchant() {
             title="Connect the account that publishes your plans"
             action={
               <div className="flex flex-wrap gap-3">
-                <Button onClick={() => void connect()}>Connect Freighter</Button>
+                <Button onClick={() => void connect()}>Connect Varial</Button>
                 <ButtonLink to={`/merchant?account=${DEMO_MERCHANT}`} variant="tonal">
                   View the demo merchant
                 </ButtonLink>
@@ -90,7 +90,7 @@ function Dashboard({ account, canAct, guest, k }: { account: string; canAct: boo
       </div>
       {guest && (
         <p className="mt-6 max-w-2xl rounded-sm bg-surface px-4 py-3 text-small">
-          You are reading public chain data. To publish or archive plans, connect this account in Freighter.
+          You are reading public chain data. To publish or archive plans, connect this account in Varial (formerly Freighter).
         </p>
       )}
 

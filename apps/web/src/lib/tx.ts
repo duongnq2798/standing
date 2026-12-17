@@ -7,7 +7,7 @@ import { refresh } from "./api";
 export const phaseWords: Record<Phase, string | null> = {
   idle: null,
   preparing: "Checking with the network",
-  wallet: "Now sign in Freighter",
+  wallet: "Now sign in Varial",
   sent: "Waiting for the network",
   done: null,
   error: null,

@@ -41,20 +41,20 @@ Charging needs no special role. The included keeper charges what is due, but if 
 
 ```mermaid
 flowchart LR
-  C[Customer wallet<br/>Freighter] -- "subscribe: one signature<br/>(allowance + period 1)" --> K[Billing contract<br/>Soroban]
+  C[Customer wallet<br/>Varial] -- "subscribe: one signature<br/>(allowance + period 1)" --> K[Billing contract<br/>Soroban]
   M[Merchant] -- create_plan / archive_plan --> K
   KP[Keeper<br/>or any account] -- "charge(id) when due" --> K
   K -- "transfer_from" --> P[Merchant payout]
   K -- events --> I[Indexer<br/>apps/keeper]
   I -- "REST + SSE<br/>signed webhooks" --> W[Web app<br/>apps/web]
-  W -- "signed in Freighter" --> C
+  W -- "signed in Varial" --> C
 ```
 
 - **`contracts/billing`**: the Soroban contract. Plans, subscriptions, charges, cancel, and recorded failures with retry.
 - **`packages/billing-client`**: TypeScript bindings generated from the contract.
 - **`packages/core`**: decodes contract events and projects them into subscription state, the due list, charge state and monthly recurring revenue. Pure functions, tested on real testnet events.
 - **`apps/keeper`**: syncs events from Stellar RPC into SQLite, with a cursor and gap detection. It charges due subscriptions when given a key, serves REST and server-sent events, and delivers HMAC-signed webhooks.
-- **`apps/web`**: the landing page, plus the app: subscribe, the merchant dashboard, the customer's subscriptions, and a limits page. Reads come from the keeper; writes are signed in Freighter.
+- **`apps/web`**: the landing page, plus the app: subscribe, the merchant dashboard, the customer's subscriptions, and a limits page. Reads come from the keeper; writes are signed in Varial.
 
 More detail:
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how each Stellar feature is used, the contract's calls and errors, the keeper and the app;
@@ -94,7 +94,7 @@ Two earlier deployments are kept as history in [`docs/PROJECT_STATUS.md`](docs/P
 
 ## Quickstart
 
-You need Node 22.12 or newer (the keeper uses `node:sqlite`) and pnpm 10. To sign, you need the [Freighter](https://www.freighter.app/) extension set to **Testnet**, with an account funded by Friendbot. You can read every screen without it.
+You need Node 22.12 or newer (the keeper uses `node:sqlite`) and pnpm 10. To sign, you need the [Varial](https://varialwallet.com/) extension (formerly Freighter) set to **Testnet**, with an account funded by Friendbot. You can read every screen without it.
 
 ```bash
 pnpm install
@@ -170,7 +170,7 @@ Real and shown on testnet:
 Not done, or not shown on testnet yet:
 - **The hosted site charges once a day.** Vercel's Hobby plan runs its cron daily (12:00 UTC), signed by a testnet keeper key kept in Vercel's secret environment; that account pays fees only. Between runs, due charges are sent by whoever presses "Send this charge", or by a keeper run locally.
 - **The hosted site shows the last 7 days of charge history,** which is what the public RPC keeps. Periods paid and statuses come from contract storage and are always current.
-- **Signing is tested with a test wallet, not Freighter itself.** Freighter is the only wallet supported.
+- **Signing is tested with a test wallet, not Varial itself.** Varial (formerly Freighter, through `@stellar/freighter-api`) is the only wallet supported.
 - **The keeper is one process with one SQLite file.** Running several keepers is safe, since the contract refuses double charges, but they would race on fees.
 - **Not audited, and not on mainnet.**
 - **Fixed-price plans only:** no usage billing, trials, proration or plan changes.

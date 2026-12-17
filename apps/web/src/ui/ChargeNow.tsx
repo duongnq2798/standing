@@ -47,7 +47,7 @@ export function ChargeNow({ s, plan }: { s: Subscription; plan: Plan | undefined
           </Button>
         ) : (
           <Button onClick={() => void connect()} disabled={connecting}>
-            Connect Freighter to send it
+            Connect Varial to send it
           </Button>
         )}
       </div>

@@ -3,7 +3,7 @@ import { Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 
 /**
  * A wallet for end-to-end runs on testnet. The secret stays in this Node process: the page only receives the
- * signed transaction, exactly as it would from Freighter. Set STANDING_E2E_SECRET to a testnet key, e.g.
+ * signed transaction, exactly as it would from Varial (formerly Freighter). Set STANDING_E2E_SECRET to a testnet key, e.g.
  * STANDING_E2E_SECRET="$(stellar keys show <testnet identity>)". Never a key that holds real funds.
  */
 export async function useTestWallet(page: Page): Promise<string> {

@@ -69,9 +69,9 @@ First on-chain `subscribe` failed with `Error(Auth, InvalidAction)`. The contrac
 **Decision.**
 - `/` serves the approved landing (`design/final`, gate PASS) unchanged as a static file. Its fonts are self-hosted now, and its actions lead into the app.
 - `/app/*` is a React 19 + Vite + Tailwind v4 single-page app with three screens: subscribe (`/app/subscribe/:plan`), the merchant dashboard (`/app/merchant`) and the subscriber's list (`/app/me`), plus `/app/limits`.
-- Reads come from the keeper (REST + SSE). Writes are signed in Freighter.
+- Reads come from the keeper (REST + SSE). Writes are signed in Freighter (renamed Varial in late 2026; the app says Varial since 2026-12-17).
 - The Stellar SDK and the contract client load only on intent (signing, reading the chain directly), so first-load JS is about 135 kB gzip.
-- Any account's dashboard can be read with `?account=G…`, without a wallet, so judges can tour without installing Freighter.
+- Any account's dashboard can be read with `?account=G…`, without a wallet, so judges can tour without installing a wallet.
 
 **Why.** Rebuilding the landing in React would re-open a design that already passed its gate. The app screens need state, signing and live data, which the static kit does not give.
 

@@ -19,7 +19,7 @@ export function HoldButton({
   children: ReactNode;
   onConfirm: () => void;
   disabled?: boolean;
-  /** The real phase while a transaction is in flight, e.g. "Sign in Freighter". Locks the button. */
+  /** The real phase while a transaction is in flight, e.g. "Now sign in Varial". Locks the button. */
   busy?: string | null;
   hint?: string;
   tone?: "accent" | "danger";

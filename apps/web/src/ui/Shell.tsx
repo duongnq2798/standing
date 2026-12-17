@@ -43,7 +43,7 @@ function Account() {
       <div className="relative">
         <Button variant="tonal" onClick={() => void connect()} disabled={connecting} aria-describedby={error ? "wallet-err" : undefined}>
           <WalletIcon aria-hidden="true" size={16} strokeWidth={1.75} />
-          {connecting ? "Waiting for Freighter" : "Connect wallet"}
+          {connecting ? "Waiting for Varial" : "Connect wallet"}
         </Button>
         {error && (
           <p id="wallet-err" role="alert" className="absolute right-0 top-full z-20 mt-2 w-72 rounded-sm bg-bg p-3 text-small shadow-[0_12px_32px_-12px_rgb(17_17_17/0.35),inset_0_0_0_1px_var(--color-line)]">
@@ -60,7 +60,7 @@ function Account() {
       {open && (
         <div className="absolute right-0 top-full z-20 mt-2 w-[19rem] rounded-sm bg-bg p-4 shadow-[0_12px_32px_-12px_rgb(17_17_17/0.35),inset_0_0_0_1px_var(--color-line)]">
           <div className="flex items-center justify-between">
-            <p className="text-caption text-muted">Your account (Freighter, testnet)</p>
+            <p className="text-caption text-muted">Your account (Varial, testnet)</p>
             <button type="button" aria-label="Close" onClick={() => setOpen(false)} className="-m-2 grid size-9 place-items-center text-muted hover:text-ink">
               <X size={16} strokeWidth={1.75} />
             </button>

@@ -4,7 +4,7 @@ import { config } from "./config";
 
 /**
  * The wallet the user signs with. The app never sees a secret key: it hands the wallet a transaction and gets a
- * signature back. Freighter is the wallet in this build; tests swap in their own through `setWallet`.
+ * signature back. Varial (formerly Freighter) is the wallet in this build, through @stellar/freighter-api; tests swap in their own through `setWallet`.
  */
 export interface Wallet {
   name: string;
@@ -18,15 +18,15 @@ export interface Wallet {
 export class WalletError extends Error {}
 
 const freighterWallet: Wallet = {
-  name: "Freighter",
+  name: "Varial",
   async connect() {
     const installed = await freighter.isConnected();
-    if (!installed.isConnected) throw new WalletError("Freighter is not installed. Add the Freighter extension, then connect again.");
+    if (!installed.isConnected) throw new WalletError("Varial (formerly Freighter) is not installed. Add the Varial extension, then connect again.");
     const res = await freighter.requestAccess();
-    if (res.error || !res.address) throw new WalletError(res.error?.message ?? "Freighter did not share an account.");
+    if (res.error || !res.address) throw new WalletError(res.error?.message ?? "Varial did not share an account.");
     const net = await freighter.getNetworkDetails();
     if (net.networkPassphrase && net.networkPassphrase !== config.networkPassphrase) {
-      throw new WalletError("Freighter is on another network. Switch it to Testnet, then connect again.");
+      throw new WalletError("Varial is on another network. Switch it to Testnet, then connect again.");
     }
     return res.address;
   },

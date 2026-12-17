@@ -43,7 +43,7 @@ test("a plain click never starts a transaction", async ({ page }) => {
   await page.goto("/app/subscribe/1");
   await page.getByRole("button", { name: /Hold to subscribe/ }).click();
   await expect(page.getByText(/Press and hold for under a second/)).toBeVisible();
-  await expect(page.getByText("Now sign in Freighter")).toHaveCount(0);
+  await expect(page.getByText("Now sign in Varial")).toHaveCount(0);
 });
 
 test("a quick tap of Space does not sign", async ({ page }) => {

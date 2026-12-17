@@ -156,7 +156,7 @@ function SubscribeTo({ id }: { id: bigint }) {
             </Receipt>
           ) : !address ? (
             <Button className="w-full" onClick={() => void connect()}>
-              Connect Freighter to subscribe
+              Connect Varial to subscribe
             </Button>
           ) : (
             <>
