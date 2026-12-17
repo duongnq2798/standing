@@ -68,7 +68,7 @@ vercel deploy --prod --yes                               # from the repo root, i
 
 ## What is left, in order
 
-1. **Test with a real Varial wallet (formerly Freighter; not installed in the owner's Chrome on 2026-12-17)** (set to Testnet) on the live site: subscribe to plan 1, then "Send this charge" on the merchant dashboard when it is due, then cancel. So far signing was tested only with the Playwright test wallet. Fix anything that breaks before recording.
+1. **Real Varial wallet: checked (2026-12-17).** The owner installed Varial, set it to Testnet and funded it with Friendbot; Claude drove the app at `localhost:5173` (same code and contract as the live site) and the owner approved each popup. Connect, subscribe (subscriptions 10 and 11), the keeper's charge of period 2, and cancel all worked; the transactions are the Varial rows in the README's evidence table. Not yet done with Varial: "Send this charge" from the merchant dashboard, and a run on the hosted site itself.
 2. **Demo video: done (2026-12-17).** Public on YouTube at https://youtu.be/rXI_oWPnk4s (the owner's channel, published with the owner's go-ahead) and self-hosted at `/demo/standing-demo.mp4`, which the landing page's "Watch the demo" button plays in a dialog. Built as `video/README.md` describes: a Playwright recording of the real app on testnet (subscription 9, charged by the keeper, then cancelled), ElevenLabs narration and music, edited in Remotion. It signs with the test wallet, not Freighter, and says so on screen. If item 1 finds a bug that shows in the video, record again.
 3. **Product name: Standing**, confirmed by the owner on 2026-12-17. No rename.
 4. **Submit on DoraHacks** from the owner's account, using `docs/SUBMISSION.md`. Only the owner does this.

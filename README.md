@@ -87,6 +87,10 @@ Contract: [`CAYUZGTEJIRLSMCTDRTB57R7XYB4LXSSV74PNTBQLKINNTV7THD53WIV`](https://s
 | Charge plan 2's subscription before its next period | anyone | refused in simulation: `Error(Contract, #5)` |
 | **On the hosted site** (06:24 to 06:26 UTC). Subscribe to plan 1 for 2 periods | customer | [594f9d18…](https://stellar.expert/explorer/testnet/tx/594f9d18914b402ff567f179e670a777455f5e502c6478ec1559b88073cd7dc7) |
 | Period 2, sent by an account that is neither the customer nor the merchant; the hosted dashboard showed it due, then paid, within one poll | third party `GDMS…M7QA` | [fe099e6c…](https://stellar.expert/explorer/testnet/tx/fe099e6c162846645e953edafb3509c667928c859586d1c1937bf2fc1a238e1f) |
+| **With the Varial wallet** (formerly Freighter; app run locally against this contract, 07:08 to 07:14 UTC on 17 December 2026). Subscribe to plan 1 for 2 periods | customer `GDOH…NKQW`, signed in Varial | [ee6f9ea0…](https://stellar.expert/explorer/testnet/tx/ee6f9ea04670287b714e9d19d1532708fd2d37dd099e1dff5c9c02b4791ac0a0) |
+| The keeper charges period 2 on its own | keeper | [a0c9541d…](https://stellar.expert/explorer/testnet/tx/a0c9541db6c4367cbe242fb0a490d89aae6da74bab60015bf94cd72136a19d6d) |
+| Subscribe again, for 3 periods | customer, signed in Varial | [fb647bf1…](https://stellar.expert/explorer/testnet/tx/fb647bf18655251dd1357b7ff16aadb92bd668d32ae2197a4eec3f85d910bd00) |
+| Cancel it before period 2 | customer, signed in Varial | [4aaa249d…](https://stellar.expert/explorer/testnet/tx/4aaa249d014528bc1cacda9669ff4d26195d03b0ed998d180f075ffc81b17bfb) |
 
 After the run the customer's allowance to the contract is 55 XLM, exactly what the plan 2 subscription can still take. Refused calls fail in simulation, so they leave no transaction.
 
@@ -170,7 +174,7 @@ Real and shown on testnet:
 Not done, or not shown on testnet yet:
 - **The hosted site charges once a day.** Vercel's Hobby plan runs its cron daily (12:00 UTC), signed by a testnet keeper key kept in Vercel's secret environment; that account pays fees only. Between runs, due charges are sent by whoever presses "Send this charge", or by a keeper run locally.
 - **The hosted site shows the last 7 days of charge history,** which is what the public RPC keeps. Periods paid and statuses come from contract storage and are always current.
-- **Signing is tested with a test wallet, not Varial itself.** Varial (formerly Freighter, through `@stellar/freighter-api`) is the only wallet supported.
+- **One wallet, checked by hand once.** Varial (formerly Freighter, through `@stellar/freighter-api`) is the only wallet supported. Automated tests sign with a test wallet; the real Varial extension was used once, by hand, for connect, subscribe and cancel (the four Varial rows above), with the app running locally against the testnet contract.
 - **The keeper is one process with one SQLite file.** Running several keepers is safe, since the contract refuses double charges, but they would race on fees.
 - **Not audited, and not on mainnet.**
 - **Fixed-price plans only:** no usage billing, trials, proration or plan changes.

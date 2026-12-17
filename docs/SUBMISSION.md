@@ -52,11 +52,11 @@ Recurring stablecoin billing on Stellar: the customer signs a cap once, and a So
 - Contract events for the keeper's index, and `getLedgerEntries` for the hosted read path.
 - Varial (formerly Freighter) for signing, through `@stellar/freighter-api`.
 
-**Evidence on testnet.** The README lists 19 steps with their transactions. They include two subscriptions sharing one allowance, a refused charge past the cap, a failed charge recorded and recovered after the customer approved again, a charge sent by a third party from the hosted site, and the refusals for early and post-cancel charges.
+**Evidence on testnet.** The README lists 23 steps with their transactions. They include two subscriptions sharing one allowance, a refused charge past the cap, a failed charge recorded and recovered after the customer approved again, a charge sent by a third party from the hosted site, a subscribe and cancel signed in the real Varial wallet, and the refusals for early and post-cancel charges.
 
 **What is not done.** Also listed in the README and on the app's `/app/limits` page:
 - testnet only, and the contract is not audited;
-- signing was tested with a test wallet in Playwright, not with Varial itself;
+- automated tests sign with a test wallet in Playwright; the real Varial extension was checked once by hand (connect, subscribe, cancel; transactions in the README), with the app run locally against the testnet contract;
 - fixed-price plans only: no usage billing, trials or proration;
 - on the hosted site, charge history covers the last 7 days the public RPC keeps, and the cron runs once a day.
 
