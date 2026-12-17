@@ -1,6 +1,6 @@
 # DoraHacks submission
 
-Text to paste into the BUIDL form. Every claim links to something a judge can open. Fields that are not ready yet are marked **TODO** and must not be filled with anything that does not exist.
+Submitted on 2026-12-17 as https://dorahacks.io/build/55094. Text to paste into the BUIDL form. Every claim links to something a judge can open. Fields that are not ready yet are marked **TODO** and must not be filled with anything that does not exist.
 
 ## Name
 
