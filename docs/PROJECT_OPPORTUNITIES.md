@@ -28,7 +28,7 @@ Weights: Working-product feasibility 25% · Innovation 25% · Market fit 25% · 
 
 **B — Agent budgets.** Crowded (Agent Card, Policywright, Fortexa, OZ `spending_limit`, summit runner-up). OZ 0.8 pins soroban-sdk ^28.
 
-**F — Payroll.** Saturated (PayZoll, Bitwage, Airtm). No USDC→VND anchor to finish the story.
+**F — Payroll.** Saturated (PayZoll, Bitwage, Airtm).
 
 **C — x402/MPP explorer.** Open niche but low real volume on Stellar; audience mostly builders.
 

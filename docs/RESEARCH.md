@@ -45,8 +45,8 @@ https://dorahacks.io/hackathon/stellar-hacks-full-orbit.
 - Third-party code must be used within its license; no secrets/private keys in repo.
 - Each project can win only one prize.
 
-### Eligibility & payout (Rules §3, §7) — relevant to a solo entrant in Vietnam
-- 18+, not in a comprehensively sanctioned region (Vietnam is not), not on sanctions lists, holding crypto must be legal where you live.
+### Eligibility & payout (Rules §3, §7)
+- 18+, not in a comprehensively sanctioned region, not on sanctions lists, holding crypto must be legal where you live.
 - Winner verification via **Didit**: government photo ID + live selfie + watchlist screening, within **14 days** of notice.
 - Payee provides a Stellar address they control (exchange address needs the correct memo) and tax form (W-8BEN for non-US persons).
 - **Open item for the developer:** confirm personally that receiving XLM is permissible for you and keep ID ready.
