@@ -1,10 +1,10 @@
-# DoraHacks submission (draft)
+# DoraHacks submission
 
 Text to paste into the BUIDL form. Every claim links to something a judge can open. Fields that are not ready yet are marked **TODO** and must not be filled with anything that does not exist.
 
 ## Name
 
-Standing (working name; the product name is still open)
+Standing
 
 ## One line
 
