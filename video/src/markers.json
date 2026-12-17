@@ -1,0 +1,83 @@
+{
+ "subscription": "9",
+ "cancelTx": "https://stellar.expert/explorer/testnet/tx/e7dd72dce5c504807b579e756fe63e7123d09523a36b13be6f81dcc2158d66ae",
+ "markers": [
+  {
+   "name": "landing",
+   "t": 0.0019998550415039062
+  },
+  {
+   "name": "landing-plans",
+   "t": 5.9730000495910645
+  },
+  {
+   "name": "landing-subscribe",
+   "t": 10.611999988555908
+  },
+  {
+   "name": "landing-rules",
+   "t": 15.246999979019165
+  },
+  {
+   "name": "landing-evidence",
+   "t": 19.884000062942505
+  },
+  {
+   "name": "merchant",
+   "t": 24.43400001525879
+  },
+  {
+   "name": "subscribe",
+   "t": 35.26699995994568
+  },
+  {
+   "name": "subscribe-cap",
+   "t": 39.276999950408936
+  },
+  {
+   "name": "subscribe-signed",
+   "t": 44.71399998664856
+  },
+  {
+   "name": "subscribe-receipt",
+   "t": 53.9449999332428
+  },
+  {
+   "name": "me",
+   "t": 58.83999991416931
+  },
+  {
+   "name": "merchant-waiting",
+   "t": 63.78600001335144
+  },
+  {
+   "name": "merchant-charged",
+   "t": 133.63100004196167
+  },
+  {
+   "name": "me-charged",
+   "t": 138.86299991607666
+  },
+  {
+   "name": "cancel",
+   "t": 143.02499985694885
+  },
+  {
+   "name": "cancel-done",
+   "t": 153.16799998283386
+  },
+  {
+   "name": "limits",
+   "t": 158.30999994277954
+  },
+  {
+   "name": "explorer",
+   "t": 172.89599990844727
+  },
+  {
+   "name": "end",
+   "t": 182.4449999332428
+  }
+ ],
+ "duration": 182.4449999332428
+}

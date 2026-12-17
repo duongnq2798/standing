@@ -23,6 +23,8 @@ To run it yourself, start the keeper and the web app (`pnpm keeper` and `pnpm we
 
 ## B. Recorded walkthrough (about 3 minutes)
 
+The submitted video was made from this outline, recorded by script rather than by hand; see [`video/README.md`](../video/README.md). The table below remains the outline for a recording with Freighter.
+
 **Setup before recording:**
 - Freighter on **Testnet**, with two accounts funded by Friendbot: a merchant and a customer.
 - The keeper running with a testnet `KEEPER_SECRET`, so it charges on its own.

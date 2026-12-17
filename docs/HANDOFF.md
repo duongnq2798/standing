@@ -62,13 +62,15 @@ vercel deploy --prod --yes                               # from the repo root, i
 - Stopping a background `pnpm demo` with a task stop leaves the keeper and vite running. Find them with `netstat -ano | grep -E ":(5173|8787) .*LISTEN"`, check the command line, then `taskkill //PID <pid> //T //F`. Ctrl+C in a real terminal stops both.
 - The taste-skill gate's `check.mjs` needs `CHROME_PATH=%LOCALAPPDATA%/Google/Chrome/Application/chrome.exe` and the arguments `--url dist/index.html --root dist --profile .taste-skill/chrome-profile`, run from `apps/web` after `pnpm --filter @standing/web build`. Last run (2026-12-17): no layout failures at the five sizes; the only report left is `sparse` on `#rules`, waived as a measurement artifact (3 waivers in `apps/web/.taste-skill/waivers.json`).
 - Playwright uses the system Chrome. The test wallet exists only in the dev build, so tests that sign cannot run against the live site.
+- The keeper's default database `apps/keeper/keeper.db` on this machine belongs to an earlier contract, so `pnpm demo` stops with "This store holds events of contract CACOYEDJ…". Start it with `DB_PATH=keeper-v3.db` (the current contract's database).
+- The ElevenLabs key the owner lent for the video was used from the environment only and never written to the repository; the owner said they would delete it afterwards.
 - The testnet RPC keeps events about 7 days. The local keeper's `START_LEDGER` (6275150) falls out of that window around 23 December; after that a fresh keeper database records a gap, while the hosted site still reads current state from storage (D-014).
 
 ## What is left, in order
 
 1. **Test with real Freighter** (set to Testnet) on the live site: subscribe to plan 1, then "Send this charge" on the merchant dashboard when it is due, then cancel. So far signing was tested only with the Playwright test wallet. Fix anything that breaks before recording.
-2. **Record the demo video** following `docs/DEMO.md`; it can run entirely on the live site. Put the link in `docs/SUBMISSION.md`.
-3. **Decide the product name** with the owner. "Standing" is a working name. A rename touches the landing page, the app shell, the README, `docs/*` and the Vercel project name.
+2. **Publish the demo video.** Done on 2026-12-17: `video/out/standing-demo.mp4` (1:38, 1920 × 1080), built as `video/README.md` describes: a Playwright recording of the real app on testnet (subscription 9, charged by the keeper, then cancelled), ElevenLabs narration and music, edited in Remotion. It signs with the test wallet, not Freighter, and says so on screen. The owner uploads it (YouTube, unlisted or public) and the link goes in `docs/SUBMISSION.md`. If item 1 finds a bug that shows in the video, record again.
+3. **Product name: Standing**, confirmed by the owner on 2026-12-17. No rename.
 4. **Submit on DoraHacks** from the owner's account, using `docs/SUBMISSION.md`. Only the owner does this.
 5. Optional: landing performance (Lighthouse mobile 91 to 95, LCP about 2.8 s from the hero entrance and nine kit stylesheets). The layout gate now runs and passes (2026-12-17: fixed the rules list at 1024px, the evidence table spill at 768px and the phone hero 4px past the fold).
 
