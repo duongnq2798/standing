@@ -8,5 +8,10 @@
   "check": "spill",
   "target": "div.hero__art.span-6 > div.ly-piece.ly-piece--note",
   "reason": "The charge-log note overlapping the desk window's corner is the approved layered hero composition, unchanged since the design build. The checker reports it only since hero__art went from role=img to role=group, which fixed an axe nested-interactive failure (the kit's pause button sits inside it)."
+ },
+ {
+  "check": "sparse",
+  "target": "section#rules",
+  "reason": "Measurement only: the checker reads 360px of content at 1440x900, while the gate's own screenshot shows the heading, five rules and the past-due card filling the screen (about 760px). The iris-opens moment wraps the section's content in its own layer, which the content measure does not follow."
  }
 ]

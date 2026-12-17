@@ -1,4 +1,4 @@
-# Handoff: where Standing stands (2026-12-16)
+# Handoff: where Standing stands (2026-12-17)
 
 Read this first in a new session. It holds what the repository alone does not: the owner's rules, the hosting setup, how keys are handled, and what is left. Project facts live in `README.md`, `docs/PROJECT_STATUS.md`, `docs/DECISIONS.md` (D-001 to D-014), `docs/ARCHITECTURE.md` and `docs/SECURITY.md`.
 
@@ -60,7 +60,7 @@ vercel deploy --prod --yes                               # from the repo root, i
 
 - `vercel build` fails locally (EPERM creating symlinks). Deploy with a remote build (`vercel deploy --prod` from the repo root, or a git push).
 - Stopping a background `pnpm demo` with a task stop leaves the keeper and vite running. Find them with `netstat -ano | grep -E ":(5173|8787) .*LISTEN"`, check the command line, then `taskkill //PID <pid> //T //F`. Ctrl+C in a real terminal stops both.
-- The taste-skill gate's `check.mjs` needs `CHROME_PATH=%LOCALAPPDATA%/Google/Chrome/Application/chrome.exe`. Last run: `GATE: ERROR` for that reason only. The rest of the gate had no FAIL, with 2 waivers in `apps/web/.taste-skill/waivers.json`. Build first (`pnpm --filter @standing/web build`), then run the gate on `dist/index.html --root dist`.
+- The taste-skill gate's `check.mjs` needs `CHROME_PATH=%LOCALAPPDATA%/Google/Chrome/Application/chrome.exe` and the arguments `--url dist/index.html --root dist --profile .taste-skill/chrome-profile`, run from `apps/web` after `pnpm --filter @standing/web build`. Last run (2026-12-17): no layout failures at the five sizes; the only report left is `sparse` on `#rules`, waived as a measurement artifact (3 waivers in `apps/web/.taste-skill/waivers.json`).
 - Playwright uses the system Chrome. The test wallet exists only in the dev build, so tests that sign cannot run against the live site.
 - The testnet RPC keeps events about 7 days. The local keeper's `START_LEDGER` (6275150) falls out of that window around 23 December; after that a fresh keeper database records a gap, while the hosted site still reads current state from storage (D-014).
 
@@ -70,7 +70,7 @@ vercel deploy --prod --yes                               # from the repo root, i
 2. **Record the demo video** following `docs/DEMO.md`; it can run entirely on the live site. Put the link in `docs/SUBMISSION.md`.
 3. **Decide the product name** with the owner. "Standing" is a working name. A rename touches the landing page, the app shell, the README, `docs/*` and the Vercel project name.
 4. **Submit on DoraHacks** from the owner's account, using `docs/SUBMISSION.md`. Only the owner does this.
-5. Optional: landing performance (Lighthouse mobile 91 to 95, LCP about 2.8 s from the hero entrance and nine kit stylesheets); run the gate with `CHROME_PATH` set to finish the layout checks.
+5. Optional: landing performance (Lighthouse mobile 91 to 95, LCP about 2.8 s from the hero entrance and nine kit stylesheets). The layout gate now runs and passes (2026-12-17: fixed the rules list at 1024px, the evidence table spill at 768px and the phone hero 4px past the fold).
 
 ## Recent commits
 

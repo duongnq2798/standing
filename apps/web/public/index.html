@@ -139,6 +139,8 @@
 .log__row small { grid-column: 2 / -1; font-size: 12px; color: #6e7075; }
 .log__row--fail .amt { color: #a3271b; font-weight: 400; font-size: 12px; }
 @media (max-width: 1279px) { .dk__body { grid-template-columns: minmax(0, 1fr); } .dk__side { display: none; } .dk__main { min-height: 720px; } .dk-tr--lo { display: none; } }
+/* a phone: the desk window gives up a few pixels so the first screen ends at the fold (390x844) */
+@media (max-width: 639px) { .hero__art { min-height: 200px; } }
 @media (max-width: 1023px) { .hero__art > .ly-piece--note { left: var(--s-4); bottom: var(--s-4); width: 290px; } }
 @media (max-width: 639px) {
   .dk__body { grid-template-columns: minmax(0, 1fr); } .dk__side { display: none; }
@@ -209,7 +211,7 @@
 .xfer__c b { font-weight: 500; color: #111; font-variant-numeric: tabular-nums; }
 
 /* ---------- 4. rules, on the dark band ---------- */
-.rules { list-style: none; margin: 0; padding: 0; }
+.rules { list-style: none; margin: 0; padding: 0; container-type: inline-size; }
 .rules li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-5); row-gap: var(--s-1); padding: var(--s-4) 0; border-bottom: 1px solid var(--line); }
 .rules li:first-child { padding-top: 0; }
 @media (min-width: 1024px) { .rules li { padding: var(--s-3) 0; } }
@@ -218,7 +220,8 @@
 .rules code { grid-column: 2; grid-row: 1 / span 2; align-self: start; text-align: right; font: 400 13px/1.6 var(--font-mono); color: var(--muted); white-space: nowrap; }
 .rules code { color: var(--ink); }
 .rules code em { font-style: normal; font-weight: 500; }
-@media (max-width: 639px) { .rules code { grid-column: 1; grid-row: auto; text-align: left; white-space: normal; } }
+/* the error code sits beside the rule only when the list is wide enough for both */
+@container (max-width: 559px) { .rules code { grid-column: 1; grid-row: auto; text-align: left; white-space: normal; } }
 .pd { background: #1b1c1f; color: #ececee; border-radius: 8px; font: 400 13px/1.4 var(--font-text); box-shadow: 0 0 0 1px rgb(255 255 255 / .09); overflow: hidden; }
 .pd__head { display: grid; gap: 10px; padding: 18px 20px 16px; background: #222327; }
 .pd__head > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -257,6 +260,7 @@
 .ev__contract code { font-family: var(--font-mono); font-size: 13px; }
 .ev__foot { margin-top: var(--s-5); font-size: var(--t-small); }
 @media (max-width: 1023px) { .ev .col-ledger { display: none; } }
+@media (max-width: 899px) { .ev .by { white-space: normal; } .ev .by code { white-space: nowrap; } }
 @media (max-width: 639px) {
   .ev thead { display: none; }
   .ev, .ev tbody, .ev tr, .ev td { display: block; width: 100%; }
